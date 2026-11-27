@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { recipeService } from '../../services/recipeService';
+import { exploreCmsService } from '../../services/exploreCmsService';
 import HomePage from '../HomePage';
 
 vi.mock('../../services/recipeService', () => ({
@@ -11,6 +12,12 @@ vi.mock('../../services/recipeService', () => ({
     getPublicRecipes: vi.fn(),
     search: vi.fn(),
     getLikedRecipeIds: vi.fn().mockResolvedValue([]),
+  },
+}));
+
+vi.mock('../../services/exploreCmsService', () => ({
+  exploreCmsService: {
+    getPublicExploreCms: vi.fn().mockResolvedValue(null),
   },
 }));
 
@@ -118,5 +125,52 @@ describe('HomePage - Xem tất cả công thức', () => {
 
     // Món thứ 15 phải xuất hiện trong thanh trượt chủ đề "Tất cả món" (không bị giới hạn 10 món)
     expect(await screen.findByText('Món Chủ Đề Số 15')).toBeInTheDocument();
+  });
+
+  it('hiển thị tiêu đề Hero, món Tâm điểm ghim và bài viết Góc Bếp Trưởng từ CMS', async () => {
+    exploreCmsService.getPublicExploreCms.mockResolvedValueOnce({
+      heroConfig: {
+        badgeText: 'Tuần lễ Món Việt',
+        title: 'Khám phá hương vị quê hương',
+        subtitle: 'Tuyển chọn từ Bếp trưởng Smart Recipe',
+      },
+      layoutFlags: {
+        showSpotlight: true,
+        showTopics: true,
+        showEditorial: true,
+        showLatest: true,
+      },
+      spotlightConfig: {
+        mode: 'MANUAL',
+        badgeLabel: '⭐ Admin đề xuất',
+        pinnedRecipes: [
+          {
+            id: 99,
+            title: 'Bún Bò Huế Đặc Biệt',
+            description: 'Đậm đà chuẩn vị cố đô',
+            likeCount: 120,
+            prepTime: 20,
+            cookTime: 40,
+            author: { id: 1, displayName: 'Chef Admin' },
+          },
+        ],
+      },
+      activeStory: {
+        id: 3,
+        categoryLabel: 'Bí quyết nước dùng',
+        title: 'Mẹo ninh xương trong vắt không bị đục',
+        excerpt: 'Chần sơ xương và giữ lửa liu riu...',
+        content: 'Đoạn hướng dẫn chi tiết.',
+        authorName: 'Chef Lan',
+        readMinutes: 5,
+      },
+    });
+
+    renderHomePage();
+
+    expect(await screen.findByText('Khám phá hương vị quê hương')).toBeInTheDocument();
+    expect(screen.getByText('Bún Bò Huế Đặc Biệt')).toBeInTheDocument();
+    expect(screen.getByText('⭐ Admin đề xuất')).toBeInTheDocument();
+    expect(screen.getByText('Mẹo ninh xương trong vắt không bị đục')).toBeInTheDocument();
   });
 });

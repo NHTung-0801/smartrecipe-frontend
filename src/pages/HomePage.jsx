@@ -11,6 +11,7 @@ import useAuthPromptStore from '../store/useAuthPromptStore';
 import { recipeService } from '../services/recipeService';
 import { journalService } from '../services/journalService';
 import { pantryService } from '../services/pantryService';
+import { exploreCmsService } from '../services/exploreCmsService';
 import RecipeCard from '../components/RecipeCard';
 import SearchBar from '../components/recipe/SearchBar';
 import VisualTopicCards, { TOPIC_ITEMS } from '../components/recipe/VisualTopicCards';
@@ -147,6 +148,23 @@ export default function HomePage() {
   const [showAllLatest, setShowAllLatest] = useState(false);
   const recentRecipesRef = useRef(null);
 
+  // 0. Public Explore CMS Config (có fallback mặc định an toàn nếu chưa cấu hình)
+  const { data: cmsData } = useQuery({
+    queryKey: ['publicExploreCms'],
+    queryFn: exploreCmsService.getPublicExploreCms,
+    staleTime: 60_000,
+    retry: 1,
+  });
+  const cmsHero = cmsData?.heroConfig;
+  const cmsLayout = cmsData?.layoutFlags;
+  const cmsSpotlight = cmsData?.spotlightConfig;
+  const cmsStory = cmsData?.activeStory || null;
+
+  const showSpotlight = cmsLayout?.showSpotlight !== false;
+  const showTopics = cmsLayout?.showTopics !== false;
+  const showEditorial = cmsLayout?.showEditorial !== false;
+  const showLatest = cmsLayout?.showLatest !== false;
+
   // 1. Spotlight Recipe Query (Lấy top 3 món có lượt thích cao nhất cho Bento Spotlight)
   const { data: spotlightData } = useQuery({
     queryKey: ['spotlightRecipesTop3'],
@@ -154,9 +172,12 @@ export default function HomePage() {
     placeholderData: (prev) => prev,
   });
   const spotlightList = useMemo(() => {
+    if (cmsSpotlight?.mode === 'MANUAL' && cmsSpotlight?.pinnedRecipes?.length > 0) {
+      return cmsSpotlight.pinnedRecipes;
+    }
     const list = spotlightData?.content || [];
     return [...list].sort((a, b) => (b.likeCount || 0) - (a.likeCount || 0));
-  }, [spotlightData]);
+  }, [cmsSpotlight, spotlightData]);
   const [spotlightIndex, setSpotlightIndex] = useState(0);
   const [isSpotlightPaused, setIsSpotlightPaused] = useState(false);
 
@@ -413,13 +434,13 @@ const TOPIC_MATCHERS = {
           {/* Header Title */}
           <div className="text-center space-y-2.5 max-w-2xl mx-auto">
             <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-bold tracking-wide uppercase bg-[var(--sr-primary)]/10 text-[var(--sr-primary)] border border-[var(--sr-primary)]/20 shadow-xs">
-              <Sparkles size={13} /> Khám phá ẩm thực mỗi ngày
+              <Sparkles size={13} /> {cmsHero?.badgeText || 'Khám phá ẩm thực mỗi ngày'}
             </span>
             <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight leading-tight font-[family-name:var(--sr-font-heading)] bg-gradient-to-r from-[var(--sr-primary)] via-orange-600 to-amber-500 bg-clip-text text-transparent">
-              Thắp sáng niềm đam mê vào bếp
+              {cmsHero?.title || 'Thắp sáng niềm đam mê vào bếp'}
             </h1>
             <p className="text-sm md:text-base text-[var(--sr-on-surface-variant)]">
-              Tìm kiếm cảm hứng, biến tấu nguyên liệu thông minh và sẻ chia công thức độc đáo cùng hàng ngàn đầu bếp gia đình.
+              {cmsHero?.subtitle || 'Tìm kiếm cảm hứng, biến tấu nguyên liệu thông minh và sẻ chia công thức độc đáo cùng hàng ngàn đầu bếp gia đình.'}
             </p>
           </div>
 
@@ -478,6 +499,7 @@ const TOPIC_MATCHERS = {
           {/* ════════════════════════════════════════════════════════════════════
               1. PHẦN TÂM ĐIỂM (BENTO SPOTLIGHT) - ĐỨNG ĐẦU TIÊN
           ════════════════════════════════════════════════════════════════════ */}
+          {showSpotlight && (
           <section>
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
               {/* Bento Spotlight Card: Top 3 Recipes Auto-rotating (8 cols) */}
@@ -502,9 +524,10 @@ const TOPIC_MATCHERS = {
                       <div className="flex items-center gap-2">
                         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[var(--sr-primary)]/90 text-white backdrop-blur-md shadow-md">
                           <Sparkles size={13} />
-                          {safeSpotlightIndex === 0 && '👑 #1 Tâm điểm tuần này'}
+                          {safeSpotlightIndex === 0 && (cmsSpotlight?.badgeLabel || '👑 #1 Tâm điểm tuần này')}
                           {safeSpotlightIndex === 1 && '🔥 #2 Đang thịnh hành'}
                           {safeSpotlightIndex === 2 && '✨ #3 Được yêu thích'}
+                          {safeSpotlightIndex >= 3 && `⭐ #${safeSpotlightIndex + 1} Đề xuất nổi bật`}
                         </span>
                         {currentSpotlight.likeCount > 0 ? (
                           <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-black/50 backdrop-blur-md text-amber-300 border border-amber-400/30">
@@ -645,13 +668,13 @@ const TOPIC_MATCHERS = {
                   <div className="absolute top-0 right-0 w-32 h-32 bg-amber-400/15 rounded-full blur-2xl pointer-events-none" />
                   <div className="space-y-2 relative z-10">
                     <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-900 border border-amber-300/60">
-                      <Sparkles size={12} className="text-amber-700" /> Trợ lý AI Bếp Thông Minh
+                      <Sparkles size={12} className="text-amber-700" /> {cmsHero?.aiCardBadge || 'Trợ lý AI Bếp Thông Minh'}
                     </div>
                     <h3 className="text-lg font-bold text-stone-900 font-[family-name:var(--sr-font-heading)]">
-                      Tủ lạnh đang có gì?
+                      {cmsHero?.aiCardTitle || 'Tủ lạnh đang có gì?'}
                     </h3>
                     <p className="text-xs text-stone-600 leading-relaxed">
-                      Nhập nguyên liệu bạn đang có sẵn, AI Chef sẽ tự động gợi ý món ngon phù hợp trong vài giây.
+                      {cmsHero?.aiCardDescription || 'Nhập nguyên liệu bạn đang có sẵn, AI Chef sẽ tự động gợi ý món ngon phù hợp trong vài giây.'}
                     </p>
                   </div>
 
@@ -735,13 +758,13 @@ const TOPIC_MATCHERS = {
                     <div className="absolute bottom-0 right-0 w-32 h-32 bg-amber-400/15 rounded-full blur-2xl pointer-events-none" />
                     <div className="space-y-2 relative z-10">
                       <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-900 border border-amber-300/60">
-                        <BookOpen size={12} className="text-amber-700" /> Sổ tay vào bếp
+                        <BookOpen size={12} className="text-amber-700" /> {cmsHero?.guestCardBadge || 'Sổ tay vào bếp'}
                       </div>
                       <h3 className="text-lg font-bold text-stone-900 font-[family-name:var(--sr-font-heading)]">
-                        Ghi lại nhật ký nấu nướng
+                        {cmsHero?.guestCardTitle || 'Ghi lại nhật ký nấu nướng'}
                       </h3>
                       <p className="text-xs text-stone-600 leading-relaxed">
-                        Lưu giữ kỷ niệm mỗi lần vào bếp, đo lường khẩu phần và tích lũy huy hiệu vinh danh ẩm thực.
+                        {cmsHero?.guestCardDescription || 'Lưu giữ kỷ niệm mỗi lần vào bếp, đo lường khẩu phần và tích lũy huy hiệu vinh danh ẩm thực.'}
                       </p>
                     </div>
 
@@ -759,10 +782,12 @@ const TOPIC_MATCHERS = {
               </div>
             </div>
           </section>
+          )}
 
           {/* ════════════════════════════════════════════════════════════════════
               2. PHẦN CHỦ ĐỀ ẨM THỰC GỢI Ý & HÀNG 3 MÓN TRƯỢT NGANG
           ════════════════════════════════════════════════════════════════════ */}
+          {showTopics && (
           <section className="space-y-4">
             {/* Dải 7 thẻ chủ đề ảnh */}
             <VisualTopicCards 
@@ -784,17 +809,21 @@ const TOPIC_MATCHERS = {
               onViewAll={handleViewAllLatest}
             />
           </section>
+          )}
 
           {/* ════════════════════════════════════════════════════════════════════
               3. KHỐI BÍ QUYẾT CỦA CHUYÊN GIA (EDITORIAL STORY BANNER)
           ════════════════════════════════════════════════════════════════════ */}
+          {showEditorial && (
           <section>
-            <EditorialStoryBanner />
+            <EditorialStoryBanner story={cmsStory} />
           </section>
+          )}
 
           {/* ════════════════════════════════════════════════════════════════════
               4. PHẦN CÁC MÓN ĂN MỚI NHẤT ĐƯỢC ĐĂNG TẢI (CỐ ĐỊNH 2 HÀNG 3 CỘT & XEM TẤT CẢ)
           ════════════════════════════════════════════════════════════════════ */}
+          {showLatest && (
           <section ref={recentRecipesRef} id="recent-recipes-section" className="space-y-6 scroll-mt-20">
             {/* Header Món ăn mới nhất */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -918,6 +947,7 @@ const TOPIC_MATCHERS = {
               </div>
             </div>
           </section>
+          )}
         </div>
       )}
 
