@@ -80,7 +80,8 @@ const GenerateListModal = ({ isOpen, onClose, onSuccess }) => {
       setGenerating(true);
       setError('');
       for (const recipeId of selectedRecipes) {
-        await groceryService.generateFromRecipe(recipeId, 1);
+        const recipe = recipes.find((item) => item.id === recipeId);
+        await groceryService.generateFromRecipe(recipeId, recipe?.baseServings);
       }
       onSuccess && onSuccess();
       onClose();
@@ -91,23 +92,34 @@ const GenerateListModal = ({ isOpen, onClose, onSuccess }) => {
     }
   };
 
+  const getRequiredBaseAmount = (ing) =>
+    Object.prototype.hasOwnProperty.call(ing, 'amountInBaseUnit')
+      ? ing.amountInBaseUnit
+      : ing.amount;
+
   // Tính toán chính xác số nguyên liệu cần và thiếu
   const { totalIngredientsNeeded, missingIngredients } = useMemo(() => {
-    const requiredMap = new Map(); // ingredientId -> { name, amountNeeded }
+    const requiredMap = new Map(); // ingredientId -> { name, amountNeeded, hasUnconvertible }
     
     // Tổng hợp nguyên liệu từ các công thức đã chọn
     selectedRecipes.forEach(recipeId => {
       const recipe = recipes.find(r => r.id === recipeId);
       if (recipe && recipe.ingredients) {
         recipe.ingredients.forEach(ing => {
+          const requiredAmount = getRequiredBaseAmount(ing);
           const existing = requiredMap.get(ing.ingredientId);
           if (existing) {
-            existing.amountNeeded += (ing.amount || 1);
+            if (requiredAmount == null) {
+              existing.hasUnconvertible = true;
+            } else {
+              existing.amountNeeded += requiredAmount;
+            }
           } else {
             requiredMap.set(ing.ingredientId, {
               id: ing.ingredientId,
               name: ing.ingredientName,
-              amountNeeded: (ing.amount || 1)
+              amountNeeded: requiredAmount ?? 0,
+              hasUnconvertible: requiredAmount == null,
             });
           }
         });
@@ -120,7 +132,7 @@ const GenerateListModal = ({ isOpen, onClose, onSuccess }) => {
       const validPantryItems = pantry.filter(p => p.ingredient?.id === req.id && p.status !== 'EXPIRED');
       const available = validPantryItems.reduce((sum, p) => sum + (p.quantityAvailable || 0), 0);
       
-      if (available < req.amountNeeded) {
+      if (req.hasUnconvertible || available < req.amountNeeded) {
         missingList.push(req);
       }
     });
@@ -138,11 +150,12 @@ const GenerateListModal = ({ isOpen, onClose, onSuccess }) => {
     
     let missing = 0;
     recipe.ingredients.forEach(ing => {
+      const requiredAmount = getRequiredBaseAmount(ing);
       // Sum all non-expired pantry items for this ingredient
       const validPantryItems = pantry.filter(p => p.ingredient?.id === ing.ingredientId && p.status !== 'EXPIRED');
       const available = validPantryItems.reduce((sum, p) => sum + (p.quantityAvailable || 0), 0);
       
-      if (available < (ing.amount || 1)) {
+      if (requiredAmount == null || available < requiredAmount) {
         missing++;
       }
     });

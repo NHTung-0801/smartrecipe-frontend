@@ -25,7 +25,11 @@ const AddGroceryItemModal = ({ isOpen, onClose, onSubmit, listId, editingItem = 
   useEffect(() => {
     if (editingItem) {
       setForm({
-        ingredient: { id: editingItem.ingredientId, name: editingItem.ingredient?.name || editingItem.ingredientName },
+        ingredient: {
+          id: editingItem.ingredient?.id ?? editingItem.ingredientId,
+          name: editingItem.ingredient?.name || editingItem.ingredientName,
+          baseUnit: editingItem.ingredient?.baseUnit,
+        },
         quantity: editingItem.totalNeeded || editingItem.quantity || '',
         unit: editingItem.unit || '',
         aisleId: editingItem.ingredient?.aisle?.id || editingItem.ingredient?.aisleId || ''

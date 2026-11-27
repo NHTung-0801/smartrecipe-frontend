@@ -148,7 +148,7 @@ const ShoppingModeView = ({
             className="py-2.5 px-5 bg-primary text-white rounded-xl font-bold text-sm shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all active:scale-95 flex items-center gap-2"
           >
             <CheckCircle2 size={18} />
-            Lưu tạm & Thoát
+            Quay lại danh sách
           </button>
         </div>
       </header>

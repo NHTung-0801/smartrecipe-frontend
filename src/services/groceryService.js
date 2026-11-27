@@ -70,10 +70,9 @@ export const groceryService = {
     return response.data.data; // unwrap wrapper
   },
 
-  generateFromRecipe: async (recipeId, servings = 1) => {
-    const response = await api.post(`/grocery/lists/generate-from-recipe/${recipeId}`, null, {
-      params: { servings },
-    });
+  generateFromRecipe: async (recipeId, servings) => {
+    const config = servings != null ? { params: { servings } } : undefined;
+    const response = await api.post(`/grocery/lists/generate-from-recipe/${recipeId}`, null, config);
     return response.data.data; // unwrap wrapper
   },
 };

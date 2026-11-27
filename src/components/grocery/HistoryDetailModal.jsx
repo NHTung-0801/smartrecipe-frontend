@@ -145,19 +145,22 @@ const HistoryDetailModal = ({ isOpen, listId, onClose }) => {
                     <IconComponent size={18} /> {aisle}
                   </h3>
                   <div className="space-y-3">
-                    {groupedItems[aisle].map(item => (
+                    {groupedItems[aisle].map(item => {
+                      const isBought = Boolean(item.isBought);
+                      return (
                       <div key={item.id} className="flex items-center justify-between bg-primary/5 p-3 rounded-lg border border-outline-variant/20">
                         <div className="flex items-center gap-3">
-                          <div className="w-6 h-6 rounded bg-primary/10 text-primary flex items-center justify-center">
-                            <Check size={14} strokeWidth={3} />
+                          <div className={`w-6 h-6 rounded flex items-center justify-center ${isBought ? 'bg-primary/10 text-primary' : 'bg-surface-container text-on-surface-variant'}`}>
+                            {isBought ? <Check size={14} strokeWidth={3} /> : <span className="text-xs">·</span>}
                           </div>
-                          <span className="text-sm line-through text-on-surface-variant">
-                            {item.ingredient?.name || 'Món'} 
+                          <span className={`text-sm ${isBought ? 'line-through text-on-surface-variant' : 'text-on-surface'}`}>
+                            {item.ingredient?.name || 'Món'}
                             {item.totalNeeded ? ` (${item.finalToBuy || item.totalNeeded} ${item.unit || ''})` : ''}
                           </span>
                         </div>
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               );

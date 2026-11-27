@@ -33,6 +33,8 @@ const GroceryPage = () => {
   const [shoppingMode, setShoppingMode] = useState(false);
   const [selectedHistoryId, setSelectedHistoryId] = useState(null);
   const [showHistoryModal, setShowHistoryModal] = useState(false);
+  const [editingListName, setEditingListName] = useState(false);
+  const [nameDraft, setNameDraft] = useState('');
 
   const fetchGroceryList = useCallback(async () => {
     try {
@@ -44,35 +46,34 @@ const GroceryPage = () => {
       setError('');
     } catch (err) {
       if (err.response?.status === 404) {
-        try {
-          // Auto-increment title: find highest existing number
-          let allLists = [];
-          try { allLists = await groceryService.getAllLists() || []; } catch (_) {}
-          const defaultPrefix = 'Danh sách mua sắm';
-          let maxNum = 0;
-          allLists.forEach(l => {
-            if (l.name && l.name.startsWith(defaultPrefix)) {
-              const suffix = l.name.replace(defaultPrefix, '').trim();
-              const num = parseInt(suffix.replace('#', ''), 10);
-              if (!isNaN(num) && num > maxNum) maxNum = num;
-            }
-          });
-          const newName = `${defaultPrefix} #${maxNum + 1}`;
-          const newList = await groceryService.createList({ name: newName });
-          setGroceryList(newList);
-          setListName(newList.name);
-          setItems([]);
-          setShoppingMode(false);
-        } catch (createErr) {
-          setError('Không thể tạo danh sách mua sắm mới');
-        }
-      } else {
-        setError('Không thể tải danh sách mua sắm');
+        setGroceryList(null);
+        setListName('');
+        setItems([]);
+        setShoppingMode(false);
+        setError('');
+        return;
       }
+      setError('Không thể tải danh sách mua sắm');
     } finally {
       setLoading(false);
     }
   }, []);
+
+  const handleCreateList = async () => {
+    try {
+      setLoading(true);
+      setError('');
+      const newList = await groceryService.createList({ name: 'Danh sách mua sắm' });
+      setGroceryList(newList);
+      setListName(newList.name || 'Danh sách mua sắm');
+      setItems(newList.items || []);
+      setShoppingMode(false);
+    } catch (err) {
+      setError('Không thể tạo danh sách mua sắm mới');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const fetchHistory = useCallback(async () => {
     try {
@@ -234,9 +235,7 @@ const GroceryPage = () => {
     setShowHistoryModal(true);
   };
 
-  const handleCreateNewList = () => {
-    fetchGroceryList(); // This will auto-create a new active list because the current active one is completed
-  };
+  const handleCreateNewList = handleCreateList;
 
   const handleCancelList = () => {
     setShowCancelConfirm(true);
@@ -257,11 +256,34 @@ const GroceryPage = () => {
 
   const handleUpdateName = async (newName) => {
     try {
-      await groceryService.updateList(groceryList.id, { name: newName });
-      setListName(newName);
+      const updated = await groceryService.updateList(groceryList.id, { name: newName });
+      const savedName = updated?.name || newName;
+      setListName(savedName);
+      setGroceryList((current) => current ? { ...current, name: savedName } : current);
+      setNameDraft(savedName);
+      setEditingListName(false);
     } catch (err) {
       setError('Không thể cập nhật tên danh sách');
     }
+  };
+
+  const startEditingListName = () => {
+    setNameDraft(listName || 'Danh sách mua sắm');
+    setEditingListName(true);
+  };
+
+  const cancelEditingListName = () => {
+    setNameDraft(listName || 'Danh sách mua sắm');
+    setEditingListName(false);
+  };
+
+  const saveListName = async () => {
+    const trimmed = nameDraft.trim();
+    if (!trimmed || trimmed === listName) {
+      cancelEditingListName();
+      return;
+    }
+    await handleUpdateName(trimmed);
   };
 
   const handleShare = () => {
@@ -366,7 +388,7 @@ const GroceryPage = () => {
         {/* Main Checklist Column */}
         <div className="space-y-6 lg:col-span-8">
           
-          {groceryList?.status === 'COMPLETED' ? (
+          {groceryList ? (groceryList.status === 'COMPLETED' ? (
             <div className={`${styles.glassCard} rounded-[24px] p-6 mb-6 flex flex-col md:flex-row gap-4 items-center justify-between bg-primary/5 border-2 border-primary/20`}>
               <div>
                 <h4 className="font-bold text-primary flex items-center gap-2 text-lg mb-1">
@@ -375,7 +397,7 @@ const GroceryPage = () => {
                 </h4>
                 <p className="text-sm text-on-surface-variant">Bạn đang xem lại tóm tắt của danh sách này.</p>
               </div>
-              <button 
+              <button
                 onClick={handleCreateNewList}
                 className="px-6 py-3 bg-primary text-white rounded-xl font-bold hover:opacity-90 transition-all flex items-center gap-2 whitespace-nowrap"
               >
@@ -386,22 +408,35 @@ const GroceryPage = () => {
             <div className="bg-primary/5 border border-primary/10 rounded-[24px] p-2 mb-6 flex items-center shadow-[0_2px_12px_rgba(0,0,0,0.02)] transition-shadow hover:shadow-md cursor-pointer" onClick={() => setShowAddModal(true)}>
               <div className="flex-1 flex items-center gap-3 px-4">
                 <Plus size={20} className="text-on-surface-variant" />
-                <input 
-                  className="w-full bg-transparent outline-none text-on-surface placeholder:text-on-surface-variant/60 font-medium cursor-pointer" 
-                  placeholder="Thêm nguyên liệu thủ công..." 
+                <input
+                  className="w-full bg-transparent outline-none text-on-surface placeholder:text-on-surface-variant/60 font-medium cursor-pointer"
+                  placeholder="Thêm nguyên liệu thủ công..."
                   type="text"
                   readOnly
                 />
               </div>
-              <button 
+              <button
                 className="bg-primary text-white font-bold px-8 py-3 rounded-[18px] hover:bg-orange-800 transition-colors active:scale-95 text-sm shadow-sm"
               >
                 THÊM
               </button>
             </div>
-          )}
+          )) : null}
 
-          {items.length === 0 ? (
+          {!groceryList ? (
+            <div className={`${styles.glassCard} rounded-[24px] p-12 text-center flex flex-col items-center justify-center my-6`}>
+              <ShoppingCart size={64} className="text-on-surface-variant/30 mb-6" />
+              <h3 className="text-2xl font-bold text-on-surface mb-3">Chưa có danh sách đi chợ</h3>
+              <p className="text-on-surface-variant text-lg mb-8">Tạo một danh sách khi bạn thực sự sẵn sàng mua sắm.</p>
+              <button
+                className="px-8 py-4 bg-primary text-white rounded-full font-bold shadow-lg hover:scale-105 transition-transform flex items-center gap-2 text-lg"
+                onClick={handleCreateList}
+              >
+                <Plus size={24} />
+                Tạo danh sách mới
+              </button>
+            </div>
+          ) : items.length === 0 ? (
             <div className={`${styles.glassCard} rounded-[24px] p-12 text-center flex flex-col items-center justify-center my-6`}>
               <ShoppingCart size={64} className="text-on-surface-variant/30 mb-6" />
               <h3 className="text-2xl font-bold text-on-surface mb-3">Danh sách trống</h3>
@@ -417,9 +452,30 @@ const GroceryPage = () => {
           ) : (
             <div className="space-y-6">
               <div className="flex items-center justify-between px-2 mt-2 mb-4">
-                <div className="flex items-center gap-2">
-                  <ShoppingCart size={22} className="text-primary" />
-                  <h3 className="text-2xl font-bold text-on-surface">{listName || 'Danh sách mua sắm'}</h3>
+                <div className="flex items-center gap-2 min-w-0">
+                  <ShoppingCart size={22} className="text-primary shrink-0" />
+                  {editingListName ? (
+                    <div className="flex items-center gap-2 min-w-0">
+                      <input
+                        value={nameDraft}
+                        onChange={(e) => setNameDraft(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') saveListName();
+                          if (e.key === 'Escape') cancelEditingListName();
+                        }}
+                        autoFocus
+                        aria-label="Tên danh sách"
+                        className="text-2xl font-bold text-on-surface bg-transparent border-b-2 border-primary outline-none min-w-0"
+                      />
+                      <button type="button" onClick={saveListName} aria-label="Lưu tên danh sách" className="text-primary"><Save size={18} /></button>
+                      <button type="button" onClick={cancelEditingListName} aria-label="Hủy đổi tên danh sách" className="text-on-surface-variant"><Trash2 size={16} /></button>
+                    </div>
+                  ) : (
+                    <>
+                      <h3 className="text-2xl font-bold text-on-surface truncate">{listName || 'Danh sách mua sắm'}</h3>
+                      <button type="button" onClick={startEditingListName} aria-label="Đổi tên danh sách" className="text-on-surface-variant hover:text-primary"><Edit2 size={17} /></button>
+                    </>
+                  )}
                 </div>
                 <div className="text-on-surface-variant text-sm font-semibold bg-surface-container px-3 py-1.5 rounded-full hidden sm:block shadow-sm">
                   Tiến độ: <span className="text-primary font-bold text-base mx-1">{items.filter(i => i.isBought).length}/{items.length}</span> món ({progress}%)
@@ -471,11 +527,18 @@ const GroceryPage = () => {
               </div>
               <p className="text-sm text-on-surface-variant mb-5">Tiến độ: {items.filter(i => i.isBought).length} / {items.length} món</p>
               
-              <button 
+              <button
                 onClick={() => setShoppingMode(true)}
                 className="w-full py-3 bg-primary text-white rounded-xl font-bold hover:opacity-90 transition-all shadow-md active:scale-95"
               >
                 TIẾP TỤC ĐI CHỢ
+              </button>
+              <button
+                type="button"
+                onClick={handleCancelList}
+                className="w-full mt-2 py-2.5 rounded-xl border border-red-200 text-red-700 font-bold text-sm hover:bg-red-50 transition-colors"
+              >
+                HỦY DANH SÁCH
               </button>
             </div>
           )}
