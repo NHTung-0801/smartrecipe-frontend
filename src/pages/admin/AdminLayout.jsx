@@ -1,6 +1,6 @@
 import { NavLink, Link, useNavigate } from 'react-router-dom';
 import {
-  LayoutDashboard, Package, ChefHat, Users, Database, Settings, LogOut, ShieldCheck, Globe, ArrowUpRight
+  LayoutDashboard, Package, ChefHat, Users, Database, Settings, LogOut, ShieldCheck, Globe, ArrowUpRight, Compass
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import useAuthStore from '../../store/useAuthStore';
@@ -11,6 +11,7 @@ const NAV_ITEMS = [
   { to: '/admin/ingredients',  icon: Package,          label: 'Nguyên liệu' },
   { to: '/admin/recipes',      icon: ChefHat,          label: 'Công thức' },
   { to: '/admin/users',        icon: Users,            label: 'Người dùng' },
+  { to: '/admin/explore-cms',  icon: Compass,          label: 'Trang Khám phá' },
   { to: '/admin/masterdata',   icon: Database,         label: 'Master Data' },
   { to: '/admin/settings',     icon: Settings,         label: 'Cài đặt' },
 ];

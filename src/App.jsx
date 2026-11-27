@@ -28,6 +28,7 @@ import AdminIngredients from './pages/admin/AdminIngredients';
 import AdminRecipes from './pages/admin/AdminRecipes';
 import AdminUsers from './pages/admin/AdminUsers';
 import AdminMasterData from './pages/admin/AdminMasterData';
+import AdminExploreCms from './pages/admin/AdminExploreCms';
 import AdminSettings from './pages/admin/AdminSettings';
 import BenefitsPage from './pages/BenefitsPage';
 import useAuthStore from './store/useAuthStore';
@@ -301,6 +302,14 @@ function App() {
             element={
               <AdminGuard>
                 <AdminLayout><AdminMasterData /></AdminLayout>
+              </AdminGuard>
+            }
+          />
+          <Route
+            path="/admin/explore-cms"
+            element={
+              <AdminGuard>
+                <AdminLayout><AdminExploreCms /></AdminLayout>
               </AdminGuard>
             }
           />
