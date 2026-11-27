@@ -22,6 +22,17 @@ const useAuthStore = create(
         });
       },
 
+      updateTokens: (userData, accessToken, refreshToken) => {
+        localStorage.setItem('accessToken', accessToken);
+        localStorage.setItem('refreshToken', refreshToken);
+        set((state) => ({
+          user: userData ? { ...state.user, ...userData } : state.user,
+          accessToken,
+          refreshToken,
+          isAuthenticated: true,
+        }));
+      },
+
       updateUser: (userData) => {
         // Merge thay vì replace — bảo toàn các trường hiện có (đặc biệt là role) nếu API không trả về
         set((state) => {

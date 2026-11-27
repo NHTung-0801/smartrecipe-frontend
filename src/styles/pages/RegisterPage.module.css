@@ -74,6 +74,15 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  width: fit-content;
+  text-decoration: none;
+  cursor: pointer;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.brandHeader:hover {
+  opacity: 0.9;
+  transform: translateY(-1px);
 }
 
 .brandIconSize {
@@ -551,7 +560,14 @@
   align-items: center;
   justify-content: center;
   gap: 12px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
   animation: sr-slideUpFade 0.5s ease-out both;
+}
+
+.mobileBrand:hover {
+  opacity: 0.88;
 }
 
 @media (min-width: 1024px) {

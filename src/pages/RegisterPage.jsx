@@ -148,12 +148,12 @@ const RegisterPage = () => {
 
         <div className={s.heroContent}>
           {/* Brand */}
-          <div className={`${s.brandHeader} ${fx.stagger1}`}>
+          <Link to="/" className={`${s.brandHeader} ${fx.stagger1}`} aria-label="Về trang chủ Smart Recipe">
             <div className={`${fx.brandIcon} ${s.brandIconSize}`}>
               <UtensilsCrossed size={26} />
             </div>
             <span className={s.brandTitle}>Smart Recipe</span>
-          </div>
+          </Link>
 
           {/* Headline */}
           <div className={fx.stagger2}>
@@ -211,12 +211,12 @@ const RegisterPage = () => {
       <div className={s.formPanel}>
         <div className={s.formContent}>
           {/* Mobile brand */}
-          <div className={s.mobileBrand}>
+          <Link to="/" className={s.mobileBrand} aria-label="Về trang chủ Smart Recipe">
             <div className={`${fx.brandIcon} ${s.mobileBrandIconSize}`}>
               <UtensilsCrossed size={24} />
             </div>
             <span className={s.mobileBrandTitle}>Smart Recipe</span>
-          </div>
+          </Link>
 
           {/* Header */}
           <div className={`${s.formHeader} ${fx.stagger1}`}>
@@ -239,13 +239,13 @@ const RegisterPage = () => {
             <form onSubmit={handleSubmit(onSubmit)} className={s.formInner}>
               {/* Username */}
               <div className={`${s.fieldGroup} ${fx.stagger3}`}>
-                <label className={s.fieldLabel}>Họ và tên</label>
+                <label className={s.fieldLabel}>Tên đăng nhập</label>
                 <div className={s.inputWrapper}>
                   <span className={s.inputIcon}><User size={18} /></span>
                   <input
                     {...register('username')}
                     type="text"
-                    placeholder="VD: Nguyễn Văn A"
+                    placeholder="VD: chefminhtam"
                     className={s.inputField}
                     autoComplete="username"
                   />

@@ -271,9 +271,8 @@ export default function AdminSettings() {
     setChangingPassword(true);
     try {
       await userService.changePassword({
-        currentPassword,
+        oldPassword: currentPassword,
         newPassword,
-        confirmPassword,
       });
       toast.success('Đổi mật khẩu thành công! Hãy ghi nhớ mật khẩu mới.');
       setCurrentPassword('');

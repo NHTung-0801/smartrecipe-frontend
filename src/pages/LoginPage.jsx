@@ -93,6 +93,7 @@ const LoginPage = () => {
   const { tiltRef, handleMouseMove: handleCardMouseMove, handleMouseLeave: handleCardMouseLeave } = useTilt();
 
   const [isForgotModalOpen, setIsForgotModalOpen] = useState(false);
+  const [isInputUnlocked, setIsInputUnlocked] = useState(false);
 
   const {
     register,
@@ -100,7 +101,19 @@ const LoginPage = () => {
     setValue,
     watch,
     formState: { errors, isSubmitting },
-  } = useForm({ resolver: zodResolver(loginSchema) });
+  } = useForm({
+    resolver: zodResolver(loginSchema),
+    defaultValues: {
+      username: '',
+      password: '',
+    },
+  });
+
+  useEffect(() => {
+    if (localStorage.getItem('sr_remember_me') !== 'true') {
+      localStorage.removeItem('sr_saved_username');
+    }
+  }, []);
 
 
   // Rotate quotes
@@ -119,6 +132,18 @@ const LoginPage = () => {
     return localStorage.getItem('sr_remember_me') === 'true';
   });
   const [serverError, setServerError] = useState('');
+
+  const handleUnlockInputs = useCallback(() => {
+    if (!isInputUnlocked) {
+      setIsInputUnlocked(true);
+    }
+    if (localStorage.getItem('sr_remember_me') === 'true' && !watch('username')) {
+      const savedUsername = localStorage.getItem('sr_saved_username');
+      if (savedUsername) {
+        setValue('username', savedUsername);
+      }
+    }
+  }, [isInputUnlocked, setValue, watch]);
 
   const onSubmit = async (data) => {
     setServerError('');
@@ -161,7 +186,7 @@ const LoginPage = () => {
         </div>
 
         {/* Brand */}
-        <div className={s.brandOverlay}>
+        <Link to="/" className={s.brandOverlay} aria-label="Về trang chủ Smart Recipe">
           <div className={`${fx.brandIcon} ${s.brandIconSize}`}>
             <UtensilsCrossed size={26} />
           </div>
@@ -169,7 +194,7 @@ const LoginPage = () => {
             <h1 className={s.brandTitle}>Smart Recipe</h1>
             <p className={s.brandSubtitle}>Nơi niềm đam mê nấu nướng bắt đầu</p>
           </div>
-        </div>
+        </Link>
 
         {/* Quote */}
         <div className={s.quoteOverlay}>
@@ -194,12 +219,12 @@ const LoginPage = () => {
       <div className={s.formPanel}>
         <div className={s.formContent}>
           {/* Mobile brand */}
-          <div className={s.mobileBrand}>
+          <Link to="/" className={s.mobileBrand} aria-label="Về trang chủ Smart Recipe">
             <div className={`${fx.brandIcon} ${s.mobileBrandIconSize}`}>
               <UtensilsCrossed size={24} />
             </div>
             <span className={s.mobileBrandTitle}>Smart Recipe</span>
-          </div>
+          </Link>
 
           {/* Header */}
           <div className={`${s.formHeader} ${fx.stagger1}`}>
@@ -232,6 +257,9 @@ const LoginPage = () => {
                     placeholder="Nhập tên đăng nhập..."
                     className={s.inputField}
                     autoComplete="username"
+                    readOnly={!isInputUnlocked}
+                    onMouseDown={handleUnlockInputs}
+                    onFocus={handleUnlockInputs}
                   />
                 </div>
                 {errors.username && (
@@ -261,6 +289,9 @@ const LoginPage = () => {
                     placeholder="••••••••"
                     className={s.inputFieldPassword}
                     autoComplete="current-password"
+                    readOnly={!isInputUnlocked}
+                    onMouseDown={handleUnlockInputs}
+                    onFocus={handleUnlockInputs}
                   />
                   <button
                     type="button"

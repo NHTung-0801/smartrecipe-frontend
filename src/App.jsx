@@ -43,9 +43,13 @@ const queryClient = new QueryClient({
 });
 
 // Component bảo vệ Route: Chỉ cho phép người dùng đã đăng nhập vào
+const hasTokenPair = () => Boolean(
+  localStorage.getItem('accessToken') && localStorage.getItem('refreshToken')
+);
+
 const ProtectedRoute = ({ children }) => {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
-  if (!isAuthenticated) {
+  if (!isAuthenticated || !hasTokenPair()) {
     return <Navigate to="/login" replace />;
   }
   return children;
@@ -93,6 +97,15 @@ function useRoleRecovery() {
  * Gọi useRoleRecovery để tự động phục hồi role admin nếu bị mất.
  */
 function AppShell({ children }) {
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const logout = useAuthStore((state) => state.logout);
+
+  useEffect(() => {
+    if (isAuthenticated && !hasTokenPair()) {
+      logout();
+    }
+  }, [isAuthenticated, logout]);
+
   useRoleRecovery();
   return children;
 }
