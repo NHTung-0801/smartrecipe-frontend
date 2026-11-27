@@ -7,6 +7,7 @@ import {
 
 import { recipeService } from '../services/recipeService';
 import { tagService } from '../services/ingredientService';
+import useAuthStore from '../store/useAuthStore';
 import IngredientAutocomplete from '../components/ui/IngredientAutocomplete';
 import s from '../styles/pages/RecipeFormPage.module.css';
 
@@ -30,6 +31,8 @@ export default function RecipeFormPage() {
   const navigate = useNavigate();
   const { id } = useParams();
   const isEdit = Boolean(id);
+  const currentUser = useAuthStore((s) => s.user);
+  const isAdmin = currentUser?.role === 'ADMIN' || currentUser?.username === 'admin123';
 
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(isEdit);
@@ -323,14 +326,22 @@ export default function RecipeFormPage() {
       let recipeId = isEdit ? parseInt(id) : null;
 
       if (isEdit) {
-        await recipeService.update(recipeId, payload);
-        toast.success(finalStatus === 'DRAFT' ? 'Đã lưu bản nháp' : 'Đã cập nhật công thức');
+        const updated = await recipeService.update(recipeId, payload);
+        const actualStatus = updated?.status || finalStatus;
+        toast.success(
+          actualStatus === 'DRAFT'
+            ? 'Đã lưu bản nháp'
+            : actualStatus === 'PENDING_REVIEW'
+              ? '📤 Đã cập nhật! Bài đăng đã được gửi chờ Admin xem xét và phê duyệt.'
+              : 'Đã cập nhật công thức'
+        );
       } else {
         const created = await recipeService.create(payload);
         recipeId = created.id;
-        const isPending = finalStatus === 'PENDING_REVIEW';
+        const actualStatus = created?.status || finalStatus;
+        const isPending = actualStatus === 'PENDING_REVIEW';
         toast.success(
-          finalStatus === 'DRAFT'
+          actualStatus === 'DRAFT'
             ? 'Đã lưu bản nháp'
             : isPending
               ? '📤 Bài đăng đã được gửi! Admin sẽ xem xét và phê duyệt trong thời gian sớm nhất.'
@@ -829,24 +840,26 @@ export default function RecipeFormPage() {
                             <span style={{ fontFamily: 'var(--sr-font-body)' }}>{tag.name}</span>
                             <span className="font-light text-lg leading-none mt-[-2px]">{selected ? '×' : '+'}</span>
 
-                            <div className={`flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity ml-1 pl-2 border-l ${selected ? 'border-white/30' : 'border-[#5c3e33]/20'}`}>
-                              <button
-                                type="button"
-                                onClick={(e) => { e.stopPropagation(); setEditingTagId(tag.id); setEditingTagName(tag.name); }}
-                                className={`hover:scale-110 transition-transform ${selected ? 'text-white/70 hover:text-white' : 'text-[#5c3e33]/60 hover:text-[#5c3e33]'}`}
-                                title="Sửa"
-                              >
-                                <Edit2 size={14} />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={(e) => handleDeleteTag(tag.id, e)}
-                                className={`hover:scale-110 transition-transform ${selected ? 'text-white/70 hover:text-[#ffb4ab]' : 'text-[#5c3e33]/60 hover:text-red-600'}`}
-                                title="Xóa"
-                              >
-                                <Trash2 size={14} />
-                              </button>
-                            </div>
+                            {isAdmin && (
+                              <div className={`flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity ml-1 pl-2 border-l ${selected ? 'border-white/30' : 'border-[#5c3e33]/20'}`}>
+                                <button
+                                  type="button"
+                                  onClick={(e) => { e.stopPropagation(); setEditingTagId(tag.id); setEditingTagName(tag.name); }}
+                                  className={`hover:scale-110 transition-transform ${selected ? 'text-white/70 hover:text-white' : 'text-[#5c3e33]/60 hover:text-[#5c3e33]'}`}
+                                  title="Sửa"
+                                >
+                                  <Edit2 size={14} />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={(e) => handleDeleteTag(tag.id, e)}
+                                  className={`hover:scale-110 transition-transform ${selected ? 'text-white/70 hover:text-[#ffb4ab]' : 'text-[#5c3e33]/60 hover:text-red-600'}`}
+                                  title="Xóa"
+                                >
+                                  <Trash2 size={14} />
+                                </button>
+                              </div>
+                            )}
                           </div>
                         );
                       })}
@@ -912,7 +925,7 @@ export default function RecipeFormPage() {
                     <div className="space-y-1">
                       <div className={s.summaryRow}>
                         <span className={s.summaryLabel}>Nguyên liệu</span>
-                        <span className={s.summaryValue}>{ingredients.filter(i => i.ingredientId).length} mục</span>
+                        <span className={s.summaryValue}>{ingredients.filter(i => i.ingredientId || (i.ingredientName && i.ingredientName.trim())).length} mục</span>
                       </div>
                       <div className={s.summaryRow}>
                         <span className={s.summaryLabel}>Các bước</span>

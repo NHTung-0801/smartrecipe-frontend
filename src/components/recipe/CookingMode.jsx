@@ -11,7 +11,7 @@ import CookSuccessToast from './CookSuccessToast';
 
 const DEFAULT_IMAGE = 'https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&q=80&w=1200';
 
-const CookingMode = ({ recipe, onClose, onSuccess, isPractice = false }) => {
+const CookingMode = ({ recipe, onClose, onSuccess, isPractice = false, selectedServings }) => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
@@ -68,7 +68,7 @@ const CookingMode = ({ recipe, onClose, onSuccess, isPractice = false }) => {
       // Bước cuối cùng chế độ Nấu thật — ghi nhận nấu ăn và tự động trừ kho
       setCompleting(true);
       try {
-        const servings = recipe.baseServings || 2;
+        const servings = selectedServings || recipe.baseServings || 2;
         const res = await api.post(`/recipes/${recipe.id}/cook?servings=${servings}`);
         const journal = res.data?.data;
         const deductions = journal?.deductionSummary || [];

@@ -4,12 +4,13 @@ import { recipeService } from '../services/recipeService';
 import { groceryService } from '../services/groceryService';
 import { pantryService } from '../services/pantryService';
 import { userService } from '../services/userService';
+import { buildPantryAvailability } from '../utils/pantryAvailability';
 import { toast } from 'react-toastify';
 import useAuthStore from '../store/useAuthStore';
 import useAuthPromptStore from '../store/useAuthPromptStore';
 import useLikedRecipes from '../hooks/useLikedRecipes';
 import { 
-  Heart, Share2, Copy, Edit3, ArrowLeft, Clock, ShoppingCart, Play, List, Utensils, Soup, Globe, Lock, Lightbulb, BarChart, Users, Timer, Sparkles, ChefHat
+  Heart, Share2, Copy, Edit3, ArrowLeft, Clock, ShoppingCart, Play, List, Utensils, Soup, Globe, Lock, Lightbulb, BarChart, Users, Timer, Sparkles, ChefHat, Minus, Plus
 } from 'lucide-react';
 import s from '../styles/pages/RecipeDetailPage.module.css';
 import CookingMode from '../components/recipe/CookingMode';
@@ -27,6 +28,35 @@ function formatTime(minutes) {
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
   return m > 0 ? `${h}h ${m}ph` : `${h}h`;
+}
+
+function requiredBaseAmount(ingredient) {
+  return Object.prototype.hasOwnProperty.call(ingredient, 'amountInBaseUnit')
+    ? ingredient.amountInBaseUnit
+    : ingredient.amount;
+}
+
+function requiredBaseUnit(ingredient) {
+  return ingredient.baseUnit || ingredient.unit;
+}
+
+function scaleAmount(amount, ratio) {
+  if (amount == null) return amount;
+  return Math.round(Number(amount) * ratio * 100) / 100;
+}
+
+function computeCheckedIngredients(ingredients, pantryMap, ratio) {
+  const checked = {};
+  if (!ingredients) return checked;
+  ingredients.forEach((ing, idx) => {
+    const baseReq = requiredBaseAmount(ing);
+    const required = baseReq != null ? baseReq * ratio : null;
+    const available = pantryMap[ing.ingredientId] || 0;
+    if (required != null && available >= required) {
+      checked[idx] = true;
+    }
+  });
+  return checked;
 }
 
 const CHEF_TIPS = [
@@ -61,37 +91,32 @@ export default function RecipeDetailPage() {
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [addingToGrocery, setAddingToGrocery] = useState(false);
   const [isAuthorFollowing, setIsAuthorFollowing] = useState(false);
+  const [servings, setServings] = useState(null);
   
   // Trạng thái các checkbox nguyên liệu
   const [checkedIngredients, setCheckedIngredients] = useState({});
   const [pantryMap, setPantryMap] = useState({});
+  const [pantryUnitMap, setPantryUnitMap] = useState({});
+  const [pantryExpiredMap, setPantryExpiredMap] = useState({});
   const [randomTips, setRandomTips] = useState([]);
+
+  const baseServings = recipe?.baseServings || 4;
+  const activeServings = servings || baseServings;
+  const servingRatio = baseServings > 0 ? activeServings / baseServings : 1;
 
   // Hàm tải lại tủ nguyên liệu (dùng sau khi nấu xong để cập nhật checkbox)
   const refreshPantry = async () => {
     if (!currentUser) return;
     try {
       const pantryRes = await pantryService.getPantry();
-      const pMap = {};
-      if (pantryRes && pantryRes.data) {
-        Object.values(pantryRes.data).flat().forEach(pi => {
-          if (pi.ingredient && pi.ingredient.id) {
-            const current = pMap[pi.ingredient.id] || 0;
-            pMap[pi.ingredient.id] = current + (pi.quantityAvailable || 0);
-          }
-        });
-      }
+      const { availableMap: pMap, unitMap: pUnitMap, expiredMap: pExpiredMap } =
+        buildPantryAvailability(pantryRes?.data);
       setPantryMap(pMap);
-      // Cập nhật lại trạng thái checkbox nguyên liệu
+      setPantryUnitMap(pUnitMap);
+      setPantryExpiredMap(pExpiredMap);
+      // Cập nhật lại trạng thái checkbox
       if (recipe?.ingredients) {
-        const updatedChecked = {};
-        recipe.ingredients.forEach((ing, idx) => {
-          const available = pMap[ing.ingredientId] || 0;
-          if (available >= ing.amount) {
-            updatedChecked[idx] = true;
-          }
-        });
-        setCheckedIngredients(updatedChecked);
+        setCheckedIngredients(computeCheckedIngredients(recipe.ingredients, pMap, servingRatio));
       }
     } catch (err) {
       console.error('Failed to refresh pantry:', err);
@@ -109,6 +134,7 @@ export default function RecipeDetailPage() {
         ]);
         
         setRecipe(r);
+        setServings(r.baseServings || 4);
         setLikeCount(r.likeCount || 0);
         let filteredSimilar = (similarRes.content || [])
           .filter(item => Number(item.id) !== Number(id));
@@ -118,29 +144,15 @@ export default function RecipeDetailPage() {
         }
         setSimilarRecipes(filteredSimilar);
 
-        // Xử lý thông tin tủ nguyên liệu
-        const pMap = {};
-        if (pantryRes && pantryRes.data) {
-          Object.values(pantryRes.data).flat().forEach(pi => {
-            if (pi.ingredient && pi.ingredient.id) {
-              const current = pMap[pi.ingredient.id] || 0;
-              pMap[pi.ingredient.id] = current + (pi.quantityAvailable || 0);
-            }
-          });
-        }
+        // Xử lý thông tin tủ nguyên liệu (chỉ tính các lô còn hạn sử dụng)
+        const { availableMap: pMap, unitMap: pUnitMap, expiredMap: pExpiredMap } =
+          buildPantryAvailability(pantryRes?.data);
         setPantryMap(pMap);
+        setPantryUnitMap(pUnitMap);
+        setPantryExpiredMap(pExpiredMap);
 
         // Đánh dấu tự động các nguyên liệu đã đủ số lượng trong tủ
-        const initialChecked = {};
-        if (r.ingredients) {
-          r.ingredients.forEach((ing, idx) => {
-             const available = pMap[ing.ingredientId] || 0;
-             if (available >= ing.amount) {
-                 initialChecked[idx] = true;
-             }
-          });
-        }
-        setCheckedIngredients(initialChecked);
+        setCheckedIngredients(computeCheckedIngredients(r.ingredients, pMap, 1));
 
         // Kiểm tra trạng thái theo dõi tác giả
         if (r.author?.id && currentUser && Number(currentUser.id) !== Number(r.author.id)) {
@@ -209,6 +221,23 @@ export default function RecipeDetailPage() {
     }
   };
 
+  const notifySkippedIfAny = (res) => {
+    if (res?.skippedIngredients?.length > 0) {
+      toast.warning(
+        `Một số nguyên liệu có đơn vị chưa hỗ trợ quy đổi đã được bỏ qua: ${res.skippedIngredients.join(', ')}`
+      );
+    }
+  };
+
+  const handleServingsChange = (nextValue) => {
+    const clamped = Math.max(1, Math.min(50, nextValue));
+    setServings(clamped);
+    if (recipe?.ingredients) {
+      const nextRatio = baseServings > 0 ? clamped / baseServings : 1;
+      setCheckedIngredients(computeCheckedIngredients(recipe.ingredients, pantryMap, nextRatio));
+    }
+  };
+
   const handleAddToGroceryList = async () => {
     if (!currentUser) {
       openAuthModal('Tự động tạo danh sách đi chợ');
@@ -216,8 +245,9 @@ export default function RecipeDetailPage() {
     }
     try {
       setAddingToGrocery(true);
-      const res = await groceryService.generateFromRecipe(id);
+      const res = await groceryService.generateFromRecipe(id, activeServings);
       toast.success('Đã thêm nguyên liệu vào danh sách đi chợ!');
+      notifySkippedIfAny(res);
       const listId = res?.id;
       if (listId) navigate(`/grocery?list=${listId}`);
       else navigate('/grocery');
@@ -235,13 +265,21 @@ export default function RecipeDetailPage() {
     }
 
     const missing = (recipe.ingredients || []).filter(ing => {
+      const baseReq = requiredBaseAmount(ing);
+      const required = baseReq != null ? baseReq * servingRatio : null;
       const available = pantryMap[ing.ingredientId] || 0;
-      return available < ing.amount;
-    }).map(ing => ({
-      ...ing,
-      available: pantryMap[ing.ingredientId] || 0,
-      missing: Math.round(((ing.amount || 0) - (pantryMap[ing.ingredientId] || 0)) * 100) / 100
-    }));
+      return required == null || available < required;
+    }).map(ing => {
+      const baseReq = requiredBaseAmount(ing);
+      const required = baseReq != null ? baseReq * servingRatio : 0;
+      const available = pantryMap[ing.ingredientId] || 0;
+      return {
+        ...ing,
+        available,
+        unit: requiredBaseUnit(ing),
+        missing: Math.round((required - available) * 100) / 100,
+      };
+    });
 
     if (missing.length > 0) {
       setMissingIngredients(missing);
@@ -260,8 +298,9 @@ export default function RecipeDetailPage() {
   const handleGoShoppingFromModal = async () => {
     try {
       setAddingToGrocery(true);
-      const res = await groceryService.generateFromRecipe(id);
-      const listId = res.data?.id;
+      const res = await groceryService.generateFromRecipe(id, activeServings);
+      notifySkippedIfAny(res);
+      const listId = res?.id;
       setShowMissingModal(false);
       if (listId) {
         navigate(`/grocery?list=${listId}&mode=shopping`, { state: { startShopping: true } });
@@ -401,7 +440,7 @@ export default function RecipeDetailPage() {
                   <Users size={20} className="text-white/90" />
                   <div className="flex flex-col">
                     <span className="text-[10px] uppercase font-bold text-white/70 tracking-wider">Khẩu phần</span>
-                    <span className="text-sm font-bold">{recipe.baseServings || 4} người</span>
+                    <span className="text-sm font-bold">{activeServings} người</span>
                   </div>
                 </div>
               </div>
@@ -582,21 +621,54 @@ export default function RecipeDetailPage() {
         {/* LEFT COLUMN: INGREDIENTS */}
         <div className="space-y-6">
           <div className={s.ingredientsContainer}>
-            <div className="flex items-center justify-between mb-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
               <h2 className="font-heading text-[26px] font-bold text-[#3d271d] flex items-center gap-2" style={{ marginBottom: 0 }}>
                 <List size={24} className="text-[#a13923]" />
                 Nguyên liệu
               </h2>
-              <span className="px-3 py-1 bg-[#efebe7] text-[#a13923] rounded-full text-sm font-semibold">
-                {recipe.ingredients?.length || 0} mục
-              </span>
+              <div className="flex items-center gap-2">
+                <div className="inline-flex items-center gap-1 bg-[#f7f2ee] border border-[#e6dad1] rounded-full px-1.5 py-1">
+                  <button
+                    type="button"
+                    aria-label="Giảm khẩu phần"
+                    onClick={() => handleServingsChange(activeServings - 1)}
+                    disabled={activeServings <= 1}
+                    className="w-6 h-6 rounded-full flex items-center justify-center text-[#5e4336] hover:bg-white disabled:opacity-40 transition-colors"
+                  >
+                    <Minus size={14} />
+                  </button>
+                  <span
+                    aria-label="Số khẩu phần hiện tại"
+                    className="px-2 text-xs font-bold text-[#3d271d] min-w-[54px] text-center"
+                  >
+                    {activeServings} người
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Tăng khẩu phần"
+                    onClick={() => handleServingsChange(activeServings + 1)}
+                    disabled={activeServings >= 50}
+                    className="w-6 h-6 rounded-full flex items-center justify-center text-[#5e4336] hover:bg-white disabled:opacity-40 transition-colors"
+                  >
+                    <Plus size={14} />
+                  </button>
+                </div>
+                <span className="px-3 py-1 bg-[#efebe7] text-[#a13923] rounded-full text-sm font-semibold">
+                  {recipe.ingredients?.length || 0} mục
+                </span>
+              </div>
             </div>
 
             <div className="flex flex-col mb-6">
               {recipe.ingredients?.map((ing, idx) => {
                 const available = pantryMap[ing.ingredientId] || 0;
-                const isSufficient = available >= ing.amount;
-                
+                const expiredAmount = pantryExpiredMap[ing.ingredientId] || 0;
+                const availableUnit = pantryUnitMap[ing.ingredientId] || requiredBaseUnit(ing);
+                const baseReq = requiredBaseAmount(ing);
+                const required = baseReq != null ? baseReq * servingRatio : null;
+                const isSufficient = required != null && available >= required;
+                const displayAmount = scaleAmount(ing.amount, servingRatio);
+
                 return (
                 <div 
                   key={idx} 
@@ -608,10 +680,16 @@ export default function RecipeDetailPage() {
                     <span className="font-medium text-gray-800">{ing.ingredientName}</span>
                   </div>
                   <div className="flex flex-col items-end">
-                    <span className="text-gray-500 font-semibold">{ing.amount} {ing.unit}</span>
+                    <span className="text-gray-500 font-semibold">{displayAmount} {ing.unit}</span>
                     {currentUser && !checkedIngredients[idx] && (
-                      <span className={`text-[11px] font-medium mt-1 px-2 py-0.5 rounded-md ${available > 0 ? 'bg-orange-100 text-orange-700' : 'bg-red-100 text-red-500'}`}>
-                        {available > 0 ? `Chỉ có ${available} ${ing.unit}` : 'Chưa có trong tủ'}
+                      <span className={`text-[11px] font-medium mt-1 px-2 py-0.5 rounded-md ${isSufficient ? 'bg-green-100 text-green-700' : available > 0 ? 'bg-orange-100 text-orange-700' : 'bg-red-100 text-red-500'}`}>
+                        {isSufficient
+                          ? 'Đủ trong tủ'
+                          : available > 0
+                            ? `Chỉ có ${available} ${availableUnit}`
+                            : expiredAmount > 0
+                              ? `Trong tủ đã hết hạn (${expiredAmount} ${availableUnit})`
+                              : 'Chưa có trong tủ'}
                       </span>
                     )}
                   </div>
@@ -797,7 +875,7 @@ export default function RecipeDetailPage() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {similarRecipes.map((r) => {
               const totalTime = (r.prepTime || 0) + (r.cookTime || 0);
-              const authorDisplayName = r.author?.fullName || r.author?.username || 'Đầu bếp SmartRecipe';
+              const authorDisplayName = r.author?.displayName || r.author?.username || 'Đầu bếp SmartRecipe';
 
               return (
                 <Link 
@@ -854,6 +932,7 @@ export default function RecipeDetailPage() {
         <CookingMode
           recipe={recipe}
           isPractice={isPracticeMode}
+          selectedServings={activeServings}
           onClose={() => setIsCookingMode(false)}
           onSuccess={() => refreshPantry()}
         />

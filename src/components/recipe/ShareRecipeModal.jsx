@@ -19,9 +19,14 @@ export default function ShareRecipeModal({ isOpen, onClose, recipe, onStatusChan
     if (isAlreadySubmitted) return;
     setLoadingStatus(true);
     try {
-      // Backend sẽ tự chuyển PUBLIC → PENDING_REVIEW
+      // Backend sẽ tự chuyển PUBLIC → PENDING_REVIEW đối với user thường, hoặc giữ PUBLIC đối với ADMIN
       const updated = await recipeService.changeStatus(recipe.id, 'PUBLIC');
-      toast.success('Đã gửi yêu cầu công khai! Đang chờ Admin kiểm duyệt 🔍');
+      const isPendingReview = (updated?.status || 'PENDING_REVIEW') === 'PENDING_REVIEW';
+      toast.success(
+        isPendingReview
+          ? 'Đã gửi yêu cầu công khai! Đang chờ Admin kiểm duyệt 🔍'
+          : 'Công thức đã được đăng công khai lên cộng đồng! 🎉'
+      );
       if (onStatusChanged) onStatusChanged(updated);
       onClose();
     } catch (err) {

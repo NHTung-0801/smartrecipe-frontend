@@ -58,7 +58,7 @@ export default function AddJournalModal({ isOpen, onClose, recipe, editJournal, 
       setSearching(true);
       try {
         const res = await recipeService.search(searchKeyword, 0, 5);
-        setSearchResults(res.data?.content || []);
+        setSearchResults(res?.content || []);
       } catch (err) {
         console.error(err);
       } finally {
