@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, PackageOpen, Plus, RefreshCw, ScanLine, SearchX, ShoppingCart } from 'lucide-react';
+import { AlertCircle, PackageOpen, Plus, RefreshCw, SearchX, ShoppingCart } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { pantryService } from '../services/pantryService';
 import { groceryService } from '../services/groceryService';
@@ -89,7 +89,7 @@ export default function PantryPage() {
     mutationFn: () => groceryService.generateFromPantry(),
     onSuccess: (res) => {
       toast.success('Đã tạo danh sách đi chợ từ tủ nguyên liệu!');
-      const listId = res?.data?.id;
+      const listId = res?.id;
       if (listId) navigate(`/grocery?list=${listId}`);
       else navigate('/grocery');
     },
@@ -131,18 +131,22 @@ export default function PantryPage() {
           <button type="button" className={s.refreshButton} onClick={refresh} aria-label="Làm mới" title="Làm mới dữ liệu">
             <RefreshCw size={17} className={pantryQuery.isFetching ? s.spinning : ''} />
           </button>
-          <button type="button" className={`${s.scanButton} ${s.expandableBtn}`} title="Tính năng đang phát triển">
-            <ScanLine size={19} /> <span>Quét mã</span>
-          </button>
           <button
             type="button"
             className={`${s.generateListButton} ${s.expandableBtn}`}
             onClick={() => setShowGenerateModal(true)}
+            aria-label="Lên danh sách đi chợ"
             title="Tạo danh sách đi chợ từ thực đơn tuần"
           >
             <ShoppingCart size={18} /> <span>Lên danh sách đi chợ</span>
           </button>
-          <button type="button" className={`${s.addButton} ${s.expandableBtn}`} onClick={() => setAddModal({ open: true, item: null })}>
+          <button
+            type="button"
+            className={`${s.addButton} ${s.expandableBtn}`}
+            onClick={() => setAddModal({ open: true, item: null })}
+            aria-label="Thêm nguyên liệu"
+            title="Thêm nguyên liệu vào tủ"
+          >
             <Plus size={20} /> <span>Thêm nguyên liệu</span>
           </button>
         </div>

@@ -16,6 +16,19 @@ const TAB_PANTRY = 'PANTRY';
 const TAB_CUSTOM = 'CUSTOM';
 const TAB_HISTORY = 'HISTORY';
 
+function normalizeIngredients(values) {
+  const seen = new Set();
+  return values
+    .flatMap((value) => value.split(','))
+    .map((value) => value.trim())
+    .filter((value) => {
+      const key = value.toLocaleLowerCase('vi-VN');
+      if (!key || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+}
+
 function formatDate(dateStr) {
   if (!dateStr) return '';
   const d = new Date(dateStr);
@@ -122,6 +135,9 @@ function describeError(error) {
   if (status === 429) {
     return { tone: 'warning', title: 'Hết lượt hôm nay', detail: serverMessage || 'Bạn đã dùng hết 10 lượt gợi ý AI.', retryable: false };
   }
+  if (status === 409) {
+    return { tone: 'warning', title: 'Đang xử lý gợi ý', detail: serverMessage || 'Vui lòng chờ yêu cầu hiện tại hoàn tất.', retryable: false };
+  }
   if (status === 503) {
     return { tone: 'warning', title: 'AI tạm ngưng', detail: serverMessage || 'Dịch vụ AI tạm thời không phản hồi.', retryable: true };
   }
@@ -209,13 +225,13 @@ export default function AiSuggestionPage() {
   const addChip = () => {
     const value = draft.trim();
     if (!value) return;
-    const existed = chips.some((chip) => chip.toLowerCase() === value.toLowerCase());
-    if (existed) {
+    const next = normalizeIngredients([...chips, value]);
+    if (next.length === chips.length) {
       setValidationError(`"${value}" đã có trong danh sách.`);
       setDraft('');
       return;
     }
-    setChips((prev) => [...prev, value]);
+    setChips(next);
     setDraft('');
     setValidationError('');
   };
@@ -239,10 +255,7 @@ export default function AiSuggestionPage() {
   const submit = () => {
     setValidationError('');
     if (tab === TAB_CUSTOM) {
-      const pending = draft.trim();
-      const payload = pending && !chips.some((c) => c.toLowerCase() === pending.toLowerCase())
-        ? [...chips, pending]
-        : chips;
+      const payload = normalizeIngredients([...chips, draft]);
       if (payload.length === 0) {
         setValidationError('Vui lòng nhập ít nhất 1 nguyên liệu.');
         return;
@@ -263,16 +276,7 @@ export default function AiSuggestionPage() {
   };
 
   const handleChatSubmit = () => {
-    if (!chatDraft.trim()) return;
-    
-    // Split by comma or space if no commas
-    let ingredients = [];
-    if (chatDraft.includes(',')) {
-      ingredients = chatDraft.split(',').map(s => s.trim()).filter(Boolean);
-    } else {
-      ingredients = chatDraft.split(' ').map(s => s.trim()).filter(Boolean);
-    }
-    
+    const ingredients = normalizeIngredients([chatDraft]);
     if (ingredients.length === 0) return;
     
     setTab(TAB_CUSTOM);
@@ -287,7 +291,11 @@ export default function AiSuggestionPage() {
       return `Dựa trên các nguyên liệu bạn cung cấp, mình gợi ý món ${suggestion?.title}. Chúc bạn nấu ăn vui vẻ!`;
     }
     if (expiringItems.length > 0) {
-      const names = expiringItems.slice(0, 3).map(i => i.ingredientName).join(', ');
+      const names = expiringItems
+        .slice(0, 3)
+        .map((i) => i.ingredient?.name || i.ingredientName)
+        .filter(Boolean)
+        .join(', ');
       return `Dựa trên các nguyên liệu sắp hết hạn trong tủ lạnh của bạn (${names}...), mình gợi ý món ${suggestion?.title}. Món này rất nhanh gọn và giúp giải quyết thực phẩm kịp thời!`;
     }
     return `Mình tìm thấy một món cực ngon từ tủ lạnh của bạn: ${suggestion?.title}. Bắt tay vào làm ngay nào!`;
@@ -365,7 +373,7 @@ export default function AiSuggestionPage() {
                     return (
                       <div key={item.id} className={s.expiringItem}>
                         <div className={`${s.dot} ${dotClass}`}></div>
-                        <span>{item.ingredientName} – Còn {Math.max(0, daysLeft)} ngày</span>
+                        <span>{item.ingredient?.name || item.ingredientName} – Còn {Math.max(0, daysLeft)} ngày</span>
                       </div>
                     );
                   })
@@ -489,7 +497,8 @@ export default function AiSuggestionPage() {
         <div className={s.chatInputBox}>
           <input 
             type="text" 
-            placeholder="Nhập câu hỏi hoặc nguyên liệu cho Gemini AI..."
+            aria-label="Nhập nguyên liệu cho AI"
+            placeholder="Nhập nguyên liệu, ngăn cách bằng dấu phẩy..."
             value={chatDraft}
             onChange={(e) => setChatDraft(e.target.value)}
             onKeyDown={(e) => {
@@ -499,6 +508,7 @@ export default function AiSuggestionPage() {
           />
           <button 
             className={s.chatSendBtn} 
+            aria-label="Gợi ý món từ nguyên liệu"
             onClick={handleChatSubmit}
             disabled={!chatDraft.trim() || suggestMutation.isPending || outOfQuota}
           >

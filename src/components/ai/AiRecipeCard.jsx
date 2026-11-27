@@ -30,8 +30,8 @@ export default function AiRecipeCard({ data, logId, onCancel }) {
 
   if (!data) return null;
 
-  const { title, description, difficulty, prepTimeMinutes, cookTimeMinutes, ingredients, steps } = data;
-  const totalTime = (prepTimeMinutes || 0) + (cookTimeMinutes || 0);
+  const { title, description, difficulty, prepTime, cookTime, ingredients, steps } = data;
+  const totalTime = (prepTime || 0) + (cookTime || 0);
 
   const handleSave = () => {
     if (!logId) return;

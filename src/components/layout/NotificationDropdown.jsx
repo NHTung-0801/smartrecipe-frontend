@@ -106,6 +106,8 @@ export default function NotificationDropdown() {
     setIsOpen(false);
     if (notif.recipeId) {
       navigate(`/recipes/${notif.recipeId}`);
+    } else if (notif.actor?.id) {
+      navigate(`/users/${notif.actor.id}`);
     }
   };
 

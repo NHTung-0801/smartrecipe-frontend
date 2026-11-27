@@ -1,4 +1,4 @@
-﻿.page{width:100%;max-width:1200px;margin:0 auto;padding:32px 48px 80px 48px;min-height:calc(100vh - 80px);color:var(--sr-on-surface);font-family:var(--sr-font-body);position:relative}.pageHeader{display:flex;align-items:center;justify-content:space-between;gap:24px;margin-bottom:32px}.pageEyebrow,.eyebrow{display:flex;align-items:center;gap:5px;color:var(--sr-primary);font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.12em}.pageHeader h1{font-family:var(--sr-font-heading);font-size:28px;font-weight:700;line-height:1.2;margin:0 0 4px;letter-spacing:normal}.pageHeader p{font-family:var(--sr-font-body);color:var(--sr-on-surface-variant);font-size:15px;margin:0}.headerActions{display:flex;gap:10px;align-items:center}.headerActions button,.emptyState button,.stateCard button{height:44px;padding:0 17px;border-radius:13px;border:1px solid var(--sr-outline-variant);display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:750;transition:.2s}.scanButton,.refreshButton{background:rgba(255,255,255,.65);color:var(--sr-on-surface-variant)}.refreshButton{width:44px;padding:0;border-radius:13px}.generateListButton{background:linear-gradient(135deg,#059669,#047857);color:#fff!important;border-color:transparent!important;box-shadow:0 9px 22px rgba(5,150,105,.22)}.addButton,.emptyState button,.stateCard button{background:linear-gradient(135deg,var(--sr-primary),#c35c3b);color:#fff!important;border-color:transparent!important;box-shadow:0 9px 22px rgba(161,57,35,.22)}.headerActions button:hover,.emptyState button:hover,.stateCard button:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(80,35,20,.18)}
+.page{width:100%;max-width:1200px;margin:0 auto;padding:32px 48px 80px 48px;min-height:calc(100vh - 80px);color:var(--sr-on-surface);font-family:var(--sr-font-body);position:relative}.pageHeader{display:flex;align-items:center;justify-content:space-between;gap:24px;margin-bottom:32px}.pageEyebrow,.eyebrow{display:flex;align-items:center;gap:5px;color:var(--sr-primary);font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.12em}.pageHeader h1{font-family:var(--sr-font-heading);font-size:28px;font-weight:700;line-height:1.2;margin:0 0 4px;letter-spacing:normal}.pageHeader p{font-family:var(--sr-font-body);color:var(--sr-on-surface-variant);font-size:15px;margin:0}.headerActions{display:flex;gap:10px;align-items:center}.headerActions button,.emptyState button,.stateCard button{height:44px;padding:0 17px;border-radius:13px;border:1px solid var(--sr-outline-variant);display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:750;transition:.2s}.scanButton,.refreshButton{background:rgba(255,255,255,.65);color:var(--sr-on-surface-variant)}.refreshButton{width:44px;padding:0;border-radius:13px}.generateListButton{background:linear-gradient(135deg,#059669,#047857);color:#fff!important;border-color:transparent!important;box-shadow:0 9px 22px rgba(5,150,105,.22)}.addButton,.emptyState button,.stateCard button{background:linear-gradient(135deg,var(--sr-primary),#c35c3b);color:#fff!important;border-color:transparent!important;box-shadow:0 9px 22px rgba(161,57,35,.22)}.headerActions button:hover,.emptyState button:hover,.stateCard button:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(80,35,20,.18)}
 
 .summaryBar{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid rgba(222,192,185,.7);border-radius:22px;background:rgba(255,252,249,.72);box-shadow:0 10px 35px rgba(78,43,27,.06);backdrop-filter:blur(18px);overflow:hidden;margin-bottom:18px}.summaryItem{border:0;border-right:1px solid rgba(222,192,185,.55);background:transparent;padding:17px 20px;display:flex;align-items:center;gap:13px;text-align:left;transition:.2s;color:inherit}.summaryItem:last-child{border-right:0}.summaryItem:hover,.summaryActive{background:rgba(255,255,255,.75)}.summaryActive{box-shadow:inset 0 -3px currentColor}.summaryIcon{width:41px;height:41px;border-radius:13px;display:grid;place-items:center;background:#f1e7df}.summaryItem strong{display:block;font:800 1.35rem var(--sr-font-heading);line-height:1}.summaryItem small{display:block;color:var(--sr-on-surface-variant);margin-top:5px;font-size:.73rem}.warning{color:#a26407}.warning .summaryIcon{background:#fff2cf}.danger{color:#b3261e}.danger .summaryIcon{background:#fde3df}.low{color:#a04c29}.low .summaryIcon{background:#f9e5d8}.total{color:#42634c}.total .summaryIcon{background:#e2f0e4}
 
@@ -57,55 +57,132 @@
 @media(max-width:650px){.page{padding:24px 16px 80px 16px}.pageHeader{align-items:flex-start;flex-direction:column}.pageHeader h1{font-size:24px}.headerActions{width:100%}.headerActions button{flex:1}.summaryBar{grid-template-columns:1fr 1fr;border-radius:17px}.summaryItem:nth-child(2){border-right:0}.summaryItem:nth-child(-n+2){border-bottom:1px solid rgba(222,192,185,.55)}.summaryItem{padding:13px 12px}.alertBanner{align-items:flex-start;padding:15px}.alertMark{width:38px;height:38px}.alertContent p{flex-direction:column;align-items:flex-start;gap:2px}.alertContent i{display:none}.cleanupButton{position:absolute;right:11px;bottom:11px;font-size:0;padding:8px}.contentToolbar{align-items:flex-start}.filterTabs{max-width:calc(100vw - 78px)}.itemGrid,.skeletonGrid{grid-template-columns:1fr}.itemCard{border-radius:17px}.formRow{grid-template-columns:1fr;gap:0}.modalHeader,.modalForm{padding-left:18px;padding-right:18px}.modalFooter{margin-left:-18px;margin-right:-18px}.modal{border-radius:20px}.modalOverlay{padding:10px}.scanButton{display:none}}
 @media(prefers-reduced-motion:reduce){.itemCard,.modal,.modalOverlay{animation:none;opacity:1}.skeletonCard>*{animation:none}}
 
-/* --- MODERN UI UPGRADES & LAYOUT FIXES --- */
 
-/* Expandable Buttons for Action Bar */
+/* Toolbar actions & cleanup animations */
+.cleanupButton {
+  transition: background-color .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+.cleanupButton:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(141, 32, 28, .12);
+}
+.cleanupButton:disabled {
+  cursor: wait;
+}
+.cleanupButton:disabled svg {
+  animation: spin .8s linear infinite;
+}
+
+
+/* Expandable Buttons for Action Bar — mặc định gọn 44px; hover nút nào thì nút đó mở rộng, 2 nút kia tạm ẩn để nhường chỗ */
+.refreshButton {
+  max-width: 44px;
+  overflow: hidden;
+  flex-shrink: 0;
+  transition: max-width 0.25s ease, width 0.25s ease, opacity 0.2s ease, padding 0.25s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
 .expandableBtn {
-  max-width: 44px !important; /* Icon width */
-  padding-left: 13px !important;
-  padding-right: 13px !important;
+  max-width: 44px;
+  padding-left: 12px !important;
+  padding-right: 12px !important;
   overflow: hidden;
   white-space: nowrap;
-  transition: max-width 0.6s cubic-bezier(0.25, 1, 0.5, 1),
-              background-color 0.3s ease,
-              transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1),
-              box-shadow 0.4s ease !important;
+  flex-shrink: 0;
+  transition: max-width 0.28s cubic-bezier(0.25, 1, 0.5, 1),
+              padding 0.25s ease,
+              opacity 0.2s ease,
+              background-color 0.25s ease,
+              transform 0.25s ease,
+              box-shadow 0.25s ease !important;
   justify-content: flex-start !important;
 }
 .expandableBtn svg {
   flex-shrink: 0;
-  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: transform 0.25s ease;
 }
 .expandableBtn span {
   opacity: 0;
-  transform: translateX(-8px);
-  transition: all 0.35s ease-out;
-  padding-left: 5px;
-}
-.expandableBtn:hover {
-  max-width: 250px !important;
-  padding-left: 17px !important;
-  padding-right: 17px !important;
-  box-shadow: 0 12px 28px rgba(5, 150, 105, 0.15) !important;
-  transform: translateY(-2px) !important;
-  z-index: 5;
-}
-.expandableBtn:hover svg {
-  transform: rotate(-5deg) scale(1.05);
-}
-.expandableBtn:hover span {
-  opacity: 1;
-  transform: translateX(0);
-  transition-delay: 0.15s;
-  transition-duration: 0.45s;
+  transform: translateX(-4px);
+  transition: opacity 0.18s ease-out, transform 0.22s ease-out;
+  padding-left: 4px;
 }
 
-/* Ensure header content doesn't shrink awkwardly when buttons expand */
+/* Cố định khung tiêu đề 1 dòng trên desktop/tablet, tránh tụt dòng khi nút mở rộng */
 .pageHeader {
   flex-wrap: nowrap;
 }
 .pageHeader > div:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.headerActions {
   flex-shrink: 0;
+  justify-content: flex-end;
+  transition: gap 0.25s ease;
+}
+
+@media (min-width: 651px) {
+  .expandableBtn:hover,
+  .expandableBtn:focus-visible {
+    max-width: 240px;
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+    box-shadow: 0 12px 26px rgba(5, 150, 105, 0.16) !important;
+    transform: translateY(-2px) !important;
+    z-index: 5;
+  }
+  .expandableBtn:hover svg,
+  .expandableBtn:focus-visible svg {
+    transform: rotate(-5deg) scale(1.05);
+  }
+  .expandableBtn:hover span,
+  .expandableBtn:focus-visible span {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  /* Khi di chuột hoặc focus vào 1 nút expandableBtn, 2 nút còn lại thu về 0 để nhường diện tích */
+  .headerActions:has(.expandableBtn:hover, .expandableBtn:focus-visible) {
+    gap: 0;
+  }
+  .headerActions:has(.expandableBtn:hover, .expandableBtn:focus-visible) button:not(:hover):not(:focus-visible) {
+    max-width: 0 !important;
+    min-width: 0 !important;
+    width: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    border-width: 0 !important;
+    opacity: 0;
+    overflow: hidden;
+    pointer-events: none;
+    margin: 0;
+  }
+}
+
+@media (max-width: 650px) {
+  .pageHeader {
+    flex-wrap: wrap;
+  }
+  .headerActions {
+    width: 100%;
+  }
+  .headerActions .refreshButton {
+    flex: 0 0 44px;
+  }
+  .expandableBtn {
+    max-width: none;
+    flex: 1 1 0;
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+    justify-content: center !important;
+  }
+  .expandableBtn span {
+    opacity: 1;
+    transform: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 
 /* Glassmorphism & Color Upgrades for Summary Bar */
@@ -218,6 +295,7 @@
 .gradientTitle {
   font-size: 2.5rem !important;
   font-weight: 800 !important;
+  white-space: nowrap;
   background: linear-gradient(135deg, var(--sr-primary) 0%, #f59e0b 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -232,3 +310,10 @@
   font-weight: 600 !important; /* font-semibold */
   margin: 0 !important;
 }
+
+@media (max-width: 768px) {
+  .gradientTitle {
+    white-space: normal;
+  }
+}
+

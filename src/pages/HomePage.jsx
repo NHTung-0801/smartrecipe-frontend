@@ -144,6 +144,7 @@ export default function HomePage() {
   const [activeTopic, setActiveTopic] = useState('all');
   const [topicSortBy, setTopicSortBy] = useState('likeCount'); // 'likeCount' | 'createdAt'
   const [latestPage, setLatestPage] = useState(0);
+  const [showAllLatest, setShowAllLatest] = useState(false);
   const recentRecipesRef = useRef(null);
 
   // 1. Spotlight Recipe Query (Lấy top 3 món có lượt thích cao nhất cho Bento Spotlight)
@@ -299,7 +300,7 @@ const TOPIC_MATCHERS = {
 
   const rawTopicRecipes = useMemo(() => {
     if (activeTopic === 'all') {
-      return topicData?.content ?? [];
+      return allPublicList.length > 0 ? allPublicList : (topicData?.content ?? []);
     }
     const matcher = TOPIC_MATCHERS[activeTopic];
     if (matcher) {
@@ -328,15 +329,28 @@ const TOPIC_MATCHERS = {
   });
   const searchResults = searchData?.content ?? [];
 
-  // 5. Latest Recipes Query (Cho phần Các món ăn mới nhất ở cuối trang - Cố định 2 hàng x 3 cột = 6 món trên mỗi trang)
+  // 5. Latest Recipes Query (Mặc định hiển thị 6 món mới nhất; khi bấm "Xem tất cả" sẽ hiển thị toàn bộ công thức công khai)
+  const latestQuerySize = showAllLatest ? 100 : 6;
   const { data: latestData, isLoading: isLatestLoading } = useQuery({
-    queryKey: ['latestPublicRecipesHome', latestPage],
-    queryFn: () => recipeService.getPublicRecipes(latestPage, 6, 'createdAt'),
+    queryKey: ['latestPublicRecipesHome', showAllLatest ? 'all' : latestPage, latestQuerySize],
+    queryFn: () => recipeService.getPublicRecipes(showAllLatest ? 0 : latestPage, latestQuerySize, 'createdAt'),
     placeholderData: (prev) => prev,
   });
   const latestRecipes = latestData?.content ?? [];
   const totalLatestPages = latestData?.totalPages ?? 1;
-  const totalLatestElements = latestData?.totalElements ?? latestRecipes.length;
+  const totalLatestElements = latestData?.totalElements ?? (allPublicList.length || latestRecipes.length);
+  const displayedLatestRecipes = useMemo(() => {
+    if (showAllLatest) {
+      if (latestRecipes.length >= totalLatestElements || latestRecipes.length > 6) {
+        return latestRecipes;
+      }
+      if (allPublicList.length > latestRecipes.length) {
+        return [...allPublicList].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+      }
+      return latestRecipes;
+    }
+    return latestRecipes.slice(0, 6);
+  }, [showAllLatest, latestRecipes, allPublicList, totalLatestElements]);
 
   // 6. User Cooking Journal Query (Khi đã đăng nhập - đo lường tiến trình danh hiệu)
   const { data: userJournalData, isLoading: isJournalLoading } = useQuery({
@@ -364,7 +378,23 @@ const TOPIC_MATCHERS = {
   const handleLatestPageChange = useCallback((newPage) => {
     setLatestPage(newPage);
     setTimeout(() => {
-      recentRecipesRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      recentRecipesRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    }, 60);
+  }, []);
+
+  const handleViewAllLatest = useCallback(() => {
+    setShowAllLatest(true);
+    setLatestPage(0);
+    setTimeout(() => {
+      recentRecipesRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    }, 60);
+  }, []);
+
+  const handleCollapseLatest = useCallback(() => {
+    setShowAllLatest(false);
+    setLatestPage(0);
+    setTimeout(() => {
+      recentRecipesRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
     }, 60);
   }, []);
 
@@ -751,13 +781,7 @@ const TOPIC_MATCHERS = {
               onSortChange={setTopicSortBy}
               isAuthenticated={isAuthenticated}
               openAuthModal={openAuthModal}
-              onViewAll={() => {
-                if (totalLatestPages > 1) {
-                  handleLatestPageChange(1);
-                } else {
-                  recentRecipesRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                }
-              }}
+              onViewAll={handleViewAllLatest}
             />
           </section>
 
@@ -769,7 +793,7 @@ const TOPIC_MATCHERS = {
           </section>
 
           {/* ════════════════════════════════════════════════════════════════════
-              4. PHẦN CÁC MÓN ĂN MỚI NHẤT ĐƯỢC ĐĂNG TẢI (CỐ ĐỊNH 2 HÀNG 3 CỘT & PHÂN TRANG)
+              4. PHẦN CÁC MÓN ĂN MỚI NHẤT ĐƯỢC ĐĂNG TẢI (CỐ ĐỊNH 2 HÀNG 3 CỘT & XEM TẤT CẢ)
           ════════════════════════════════════════════════════════════════════ */}
           <section ref={recentRecipesRef} id="recent-recipes-section" className="space-y-6 scroll-mt-20">
             {/* Header Món ăn mới nhất */}
@@ -783,10 +807,16 @@ const TOPIC_MATCHERS = {
                     <h2 className="text-xl font-bold text-[var(--sr-on-surface)] font-[family-name:var(--sr-font-heading)]">
                       Món ăn mới nhất được đăng tải
                     </h2>
-                    {totalLatestPages > 1 && latestPage > 0 && (
+                    {showAllLatest ? (
                       <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-[var(--sr-primary)]/10 text-[var(--sr-primary)] border border-[var(--sr-primary)]/20">
-                        Trang {latestPage + 1} / {totalLatestPages}
+                        Tất cả {displayedLatestRecipes.length} món
                       </span>
+                    ) : (
+                      totalLatestPages > 1 && latestPage > 0 && (
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-[var(--sr-primary)]/10 text-[var(--sr-primary)] border border-[var(--sr-primary)]/20">
+                          Trang {latestPage + 1} / {totalLatestPages}
+                        </span>
+                      )
                     )}
                   </div>
                   <p className="text-xs md:text-sm text-[var(--sr-on-surface-variant)]">
@@ -800,17 +830,17 @@ const TOPIC_MATCHERS = {
               </div>
             </div>
 
-            {/* Lưới công thức mới nhất - Cố định 2 hàng 3 cột (tối đa 6 món trên mỗi trang) */}
+            {/* Lưới công thức mới nhất - Mặc định 6 món, khi nhấn "Xem tất cả" sẽ hiển thị toàn bộ công thức công khai */}
             {isLatestLoading ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 {[1, 2, 3, 4, 5, 6].map((n) => (
                   <div key={n} className="h-80 rounded-2xl bg-stone-100/80 animate-pulse border border-stone-200/60" />
                 ))}
               </div>
-            ) : latestRecipes.length > 0 ? (
+            ) : displayedLatestRecipes.length > 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                {latestRecipes.slice(0, 6).map((recipe, index) => (
-                  <RevealOnScroll key={`${recipe.id}-${latestPage}`} delay={(index % 3) * 80}>
+                {displayedLatestRecipes.map((recipe, index) => (
+                  <RevealOnScroll key={`${recipe.id}-${showAllLatest ? 'all' : latestPage}`} delay={(index % 3) * 80}>
                     <RecipeCard recipe={recipe} />
                   </RevealOnScroll>
                 ))}
@@ -821,15 +851,13 @@ const TOPIC_MATCHERS = {
               </div>
             )}
 
-            {/* Điều khiển phân trang theo yêu cầu:
-                - Trang 1: Nút "Xem tất cả công thức (X món)" để nhảy sang Trang 2.
-                - Từ Trang 2 trở đi: 2 lựa chọn [ ‹ Lùi lại ] và [ Tiếp theo › ], ở giữa là [ Trang X / Y ] */}
-            {(totalLatestElements > 0 || latestPage > 0) && (
+            {/* Điều khiển Xem tất cả công thức công khai / Thu gọn */}
+            {totalLatestElements > 0 && (
               <div className="flex items-center justify-center pt-3">
-                {latestPage === 0 ? (
+                {!showAllLatest ? (
                   <button
                     type="button"
-                    onClick={() => handleLatestPageChange(1)}
+                    onClick={handleViewAllLatest}
                     className="inline-flex items-center gap-2.5 px-8 py-3.5 rounded-2xl bg-white/95 backdrop-blur-md 
                                border border-stone-200/90 text-stone-800 text-sm font-bold 
                                shadow-xs hover:border-[var(--sr-primary)] hover:text-[var(--sr-primary)] 
@@ -839,33 +867,19 @@ const TOPIC_MATCHERS = {
                     <ArrowRight size={16} className="text-[var(--sr-primary)] group-hover:translate-x-1.5 transition-transform" />
                   </button>
                 ) : (
-                  <div className="inline-flex items-center gap-2 sm:gap-3 p-1.5 rounded-2xl bg-white/90 backdrop-blur-md border border-stone-200/80 shadow-xs">
-                    {/* 1. Lựa chọn Lùi lại */}
+                  totalLatestElements > 6 && (
                     <button
                       type="button"
-                      onClick={() => handleLatestPageChange(latestPage - 1)}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-stone-700 hover:text-[var(--sr-primary)] hover:bg-stone-50 border border-stone-200/70 text-xs sm:text-sm font-bold transition-all cursor-pointer active:scale-95"
+                      onClick={handleCollapseLatest}
+                      className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-white/95 backdrop-blur-md 
+                                 border border-stone-200/90 text-stone-700 text-xs sm:text-sm font-bold 
+                                 shadow-xs hover:border-[var(--sr-primary)] hover:text-[var(--sr-primary)] 
+                                 hover:shadow-md transition-all duration-300 cursor-pointer active:scale-95"
                     >
-                      <ChevronLeft size={16} className="text-[var(--sr-primary)]" />
-                      <span>Lùi lại</span>
+                      <ChevronUp size={16} className="text-[var(--sr-primary)]" />
+                      <span>Thu gọn danh sách</span>
                     </button>
-
-                    {/* 2. Ở giữa: Vị trí trang đang đứng */}
-                    <div className="px-3.5 py-2 rounded-xl bg-stone-100/90 text-stone-700 text-xs sm:text-sm font-bold border border-stone-200/50 select-none">
-                      Trang <span className="text-[var(--sr-primary)] font-extrabold">{latestPage + 1}</span> / {Math.max(1, totalLatestPages)}
-                    </div>
-
-                    {/* 3. Lựa chọn Tiếp theo */}
-                    <button
-                      type="button"
-                      disabled={latestPage >= totalLatestPages - 1}
-                      onClick={() => handleLatestPageChange(latestPage + 1)}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-stone-700 hover:text-[var(--sr-primary)] hover:bg-stone-50 border border-stone-200/70 text-xs sm:text-sm font-bold transition-all cursor-pointer active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed disabled:pointer-events-none"
-                    >
-                      <span>Tiếp theo</span>
-                      <ChevronRight size={16} className="text-[var(--sr-primary)]" />
-                    </button>
-                  </div>
+                  )
                 )}
               </div>
             )}
