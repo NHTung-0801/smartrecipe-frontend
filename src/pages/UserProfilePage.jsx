@@ -403,13 +403,20 @@ const UserProfilePage = () => {
                       </div>
 
                       {/* Status badge top-left (owner only, non-public) */}
-                      {isOwnProfile && recipe.status && recipe.status !== 'PUBLIC' && (
-                        <span className={`absolute top-3 left-3 backdrop-blur-md text-white px-2.5 py-0.5 rounded-full text-[11px] font-semibold z-10 shadow-xs border border-white/20 ${
-                          recipe.status === 'PENDING_REVIEW' ? 'bg-amber-500/80' : 'bg-[#3d271d]/80'
-                        }`}>
-                          {recipe.status === 'DRAFT' ? 'Riêng tư' : (recipe.status === 'PENDING_REVIEW' ? 'Chờ duyệt' : recipe.status)}
-                        </span>
-                      )}
+                      {isOwnProfile && recipe.status && recipe.status !== 'PUBLIC' && (() => {
+                        const statusStyles = {
+                          PENDING_REVIEW: { label: 'Chờ duyệt', cls: 'bg-amber-500/85' },
+                          DRAFT: { label: 'Bản nháp', cls: 'bg-slate-600/85' },
+                          REJECTED: { label: 'Từ chối', cls: 'bg-red-700/85' },
+                          PRIVATE: { label: 'Riêng tư', cls: 'bg-[#3d271d]/80' },
+                        };
+                        const meta = statusStyles[recipe.status] || { label: 'Riêng tư', cls: 'bg-[#3d271d]/80' };
+                        return (
+                          <span className={`absolute top-3 left-3 backdrop-blur-md text-white px-2.5 py-0.5 rounded-full text-[11px] font-semibold z-10 shadow-xs border border-white/20 ${meta.cls}`}>
+                            {meta.label}
+                          </span>
+                        );
+                      })()}
 
                       {/* Like button top-right */}
                       <button
@@ -421,6 +428,7 @@ const UserProfilePage = () => {
                         }}
                         className={`absolute top-3 right-3 bg-black/40 backdrop-blur-sm px-2.5 py-1 rounded-full flex items-center gap-1.5 shadow-sm border border-white/30 transition-all hover:scale-110 active:scale-95 cursor-pointer z-10`}
                         title={isLiked(recipe.id) ? "Bỏ thích công thức" : "Thích công thức"}
+                        aria-label={isLiked(recipe.id) ? "Bỏ thích công thức" : "Thích công thức"}
                       >
                         <Heart 
                           size={13} 
@@ -695,7 +703,7 @@ const UserProfilePage = () => {
                         {recipe.tags && recipe.tags.length > 0 ? recipe.tags[0].name : 'Món Ngon'}
                       </div>
                       
-                      {/* Like button top-right - always filled since this is liked tab */}
+                      {/* Like button top-right */}
                       <button
                         type="button"
                         onClick={(e) => {
@@ -704,10 +712,20 @@ const UserProfilePage = () => {
                           toggleLike(recipe.id);
                         }}
                         className="absolute top-3 right-3 bg-black/40 backdrop-blur-sm px-2.5 py-1 rounded-full flex items-center gap-1.5 shadow-sm border border-white/30 hover:scale-110 active:scale-95 transition-all cursor-pointer z-10"
-                        title="Bỏ thích hoặc thích lại"
+                        title={isLiked(recipe.id) ? "Bỏ thích công thức" : "Thích công thức"}
+                        aria-label={isLiked(recipe.id) ? "Bỏ thích công thức" : "Thích công thức"}
                       >
-                        <Heart size={13} className="text-red-400 fill-red-400" />
-                        <span className="text-xs font-bold text-white">{recipe.likeCount || 0}</span>
+                        <Heart
+                          size={13}
+                          className={`transition-colors ${
+                            isLiked(recipe.id)
+                              ? 'text-red-400 fill-red-400'
+                              : 'text-white fill-none'
+                          }`}
+                        />
+                        <span className="text-xs font-bold text-white">
+                          {recipe.likeCount || 0}
+                        </span>
                       </button>
                     </Link>
                     

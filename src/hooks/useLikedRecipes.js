@@ -75,7 +75,10 @@ export function useLikedRecipes() {
     onMutate: async ({ recipeId, currentlyLiked }) => {
       await queryClient.cancelQueries({ queryKey: ['liked-recipe-ids', userId] });
       const previousIds = queryClient.getQueryData(['liked-recipe-ids', userId]) || [];
+      const previousUserRecipes = queryClient.getQueriesData({ queryKey: ['userRecipes'] });
+      const previousProfiles = queryClient.getQueriesData({ queryKey: ['publicProfile'] });
       const numId = Number(recipeId);
+      const delta = currentlyLiked ? -1 : 1;
 
       const nextIds = currentlyLiked
         ? previousIds.filter((id) => Number(id) !== numId)
@@ -84,7 +87,42 @@ export function useLikedRecipes() {
       queryClient.setQueryData(['liked-recipe-ids', userId], nextIds);
       saveLocalLikes(userId, nextIds);
 
-      return { previousIds };
+      // Đồng bộ tức thì likeCount trên các danh sách hồ sơ người dùng & tổng lượt thích
+      const affectedProfileIds = new Set();
+      queryClient.setQueriesData({ queryKey: ['userRecipes'] }, (oldData) => {
+        if (!oldData?.content) return oldData;
+        let touched = false;
+        const nextContent = oldData.content.map((recipe) => {
+          if (Number(recipe.id) !== numId) return recipe;
+          touched = true;
+          return {
+            ...recipe,
+            likeCount: Math.max(0, Number(recipe.likeCount || 0) + delta),
+          };
+        });
+        return touched ? { ...oldData, content: nextContent } : oldData;
+      });
+
+      previousUserRecipes.forEach(([qKey, oldData]) => {
+        if (oldData?.content?.some((r) => Number(r.id) === numId)) {
+          affectedProfileIds.add(String(qKey[1]));
+        }
+      });
+
+      affectedProfileIds.forEach((profileId) => {
+        queryClient.setQueriesData({ queryKey: ['publicProfile', profileId] }, (oldProfile) => {
+          if (!oldProfile?.data || oldProfile.data.totalLikes == null) return oldProfile;
+          return {
+            ...oldProfile,
+            data: {
+              ...oldProfile.data,
+              totalLikes: Math.max(0, Number(oldProfile.data.totalLikes || 0) + delta),
+            },
+          };
+        });
+      });
+
+      return { previousIds, previousUserRecipes, previousProfiles };
     },
     onError: (err, variables, context) => {
       console.error('Lỗi cập nhật yêu thích:', err);
@@ -92,6 +130,12 @@ export function useLikedRecipes() {
         queryClient.setQueryData(['liked-recipe-ids', userId], context.previousIds);
         saveLocalLikes(userId, context.previousIds);
       }
+      context?.previousUserRecipes?.forEach(([qKey, data]) => {
+        queryClient.setQueryData(qKey, data);
+      });
+      context?.previousProfiles?.forEach(([qKey, data]) => {
+        queryClient.setQueryData(qKey, data);
+      });
       toast.error('Không thể cập nhật lượt thích. Vui lòng thử lại.');
     },
     onSuccess: (_, variables) => {

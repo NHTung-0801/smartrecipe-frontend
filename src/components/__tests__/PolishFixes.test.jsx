@@ -97,6 +97,8 @@ describe('Polish Fixes: NotificationDropdown, ShareRecipeModal, GenerateListModa
 
     await userEvent.click(screen.getByRole('button', { name: /Thông báo/i }));
     const notifItem = await screen.findByText(/Chef Minh đã bắt đầu theo dõi bạn/i);
+    expect(screen.getByText('Vừa xong')).toBeInTheDocument();
+    expect(screen.queryByText(/7 giờ trước/i)).not.toBeInTheDocument();
     await userEvent.click(notifItem);
 
     await waitFor(() => {

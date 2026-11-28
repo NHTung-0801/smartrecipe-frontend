@@ -96,7 +96,8 @@ export default function CommentItem({ comment, onReply, onUpdate, onDelete, dept
           )}
           <span className={styles.commentDot}>•</span>
           <span className={styles.commentTime}>{formatDate(comment.createdAt)}</span>
-          {comment.updatedAt && comment.updatedAt !== comment.createdAt && (
+          {comment.updatedAt && comment.createdAt &&
+            Math.abs(new Date(comment.updatedAt).getTime() - new Date(comment.createdAt).getTime()) >= 1000 && (
             <span className={styles.editedLabel}>(đã sửa)</span>
           )}
         </div>

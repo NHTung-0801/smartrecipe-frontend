@@ -62,11 +62,12 @@ export default function NotificationDropdown() {
   const queryClient = useQueryClient();
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
 
-  // Polling số lượng thông báo chưa đọc mỗi 30 giây
+  // Polling số lượng thông báo chưa đọc mỗi 10 giây (không giữ cache cũ khi focus/mở lại)
   const { data: unreadCount = 0 } = useQuery({
     queryKey: ['notifications-unread-count'],
     queryFn: notificationService.getUnreadCount,
-    refetchInterval: 30000,
+    refetchInterval: 10000,
+    staleTime: 0,
     enabled: !!isAuthenticated,
   });
 
@@ -74,8 +75,18 @@ export default function NotificationDropdown() {
   const { data: notifications = [], isLoading } = useQuery({
     queryKey: ['notifications-list'],
     queryFn: () => notificationService.getNotifications(0, 20),
+    staleTime: 0,
     enabled: !!isAuthenticated && isOpen,
   });
+
+  // Tự động làm mới danh sách thông báo mỗi khi số lượng chưa đọc thay đổi
+  const prevUnreadCountRef = useRef(unreadCount);
+  useEffect(() => {
+    if (unreadCount !== prevUnreadCountRef.current) {
+      prevUnreadCountRef.current = unreadCount;
+      queryClient.invalidateQueries({ queryKey: ['notifications-list'] });
+    }
+  }, [unreadCount, queryClient]);
 
   // Đóng khi click ra ngoài
   useEffect(() => {
