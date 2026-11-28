@@ -122,4 +122,66 @@ describe('AddPantryItemModal', () => {
     expect(ingredientService.createQuick).not.toHaveBeenCalled();
     expect(onSubmit).not.toHaveBeenCalled();
   });
+
+  it('chặn gửi trùng lặp khi isSaving=true dù người dùng bấm liên tục lúc mạng lag', async () => {
+    const user = userEvent.setup();
+    ingredientService.search.mockResolvedValue({
+      data: [{ id: 14, name: 'Thịt cừu', baseUnit: 'g', aisle: { id: 2, name: 'Thịt & Gia cầm' } }],
+    });
+    let resolveSubmit;
+    const deferredSubmit = vi.fn(
+      () => new Promise((resolve) => { resolveSubmit = resolve; })
+    );
+    const { rerender } = renderModal({ onSubmit: deferredSubmit, isSaving: false });
+
+    await user.type(screen.getByPlaceholderText('Gõ tên nguyên liệu...'), 'Thịt cừu');
+    await user.click(await screen.findByText('Thịt cừu'));
+    await user.type(screen.getByPlaceholderText('0'), '3');
+
+    // Giả lập cha (PantryPage) giữ isSaving=true ngay cả khi onSubmit không await xong hoặc đang pending
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    rerender(
+      <QueryClientProvider client={client}>
+        <AddPantryItemModal
+          isOpen
+          item={null}
+          isSaving={true}
+          onClose={vi.fn()}
+          onSubmit={deferredSubmit}
+          aisles={AISLES}
+        />
+      </QueryClientProvider>
+    );
+
+    const submitBtn = screen.getByRole('button', { name: /Đang lưu|Thêm vào tủ/i });
+    expect(submitBtn).toBeDisabled();
+    await user.click(submitBtn);
+
+    expect(deferredSubmit).not.toHaveBeenCalled();
+  });
+
+  it('khóa submit trong suốt thời gian request đang chờ và chỉ gọi onSubmit đúng 1 lần khi bấm liên tiếp', async () => {
+    const user = userEvent.setup();
+    ingredientService.search.mockResolvedValue({
+      data: [{ id: 14, name: 'Thịt cừu', baseUnit: 'g', aisle: { id: 2, name: 'Thịt & Gia cầm' } }],
+    });
+    let resolveSubmit;
+    const deferredSubmit = vi.fn(
+      () => new Promise((resolve) => { resolveSubmit = resolve; })
+    );
+    renderModal({ onSubmit: deferredSubmit });
+
+    await user.type(screen.getByPlaceholderText('Gõ tên nguyên liệu...'), 'Thịt cừu');
+    await user.click(await screen.findByText('Thịt cừu'));
+    await user.type(screen.getByPlaceholderText('0'), '3');
+
+    const submitBtn = screen.getByRole('button', { name: /Thêm vào tủ/i });
+    await user.click(submitBtn);
+    await user.click(submitBtn);
+
+    expect(deferredSubmit).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: /Đang lưu/i })).toBeDisabled();
+
+    resolveSubmit();
+  });
 });

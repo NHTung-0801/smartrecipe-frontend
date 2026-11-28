@@ -99,7 +99,7 @@ export default function PantryPage() {
   const [isDeleting, setIsDeleting] = useState(false);
 
   const handleViewDetail = (item) => setDetailModal({ open: true, item });
-  const handleDetailSave = (data) => saveMutation.mutate({ id: detailModal.item?.id, data });
+  const handleDetailSave = (data) => saveMutation.mutateAsync({ id: detailModal.item?.id, data }).catch(() => {});
   
   const handleDetailDelete = async (item) => {
     try {
@@ -163,7 +163,7 @@ export default function PantryPage() {
         <div className={s.emptyState}><div className={s.emptyIllustration}><PackageOpen size={58} /><span>🌿</span></div><h2>{filter === 'ALL' ? 'Tủ nguyên liệu đang trống' : 'Không có nguyên liệu phù hợp'}</h2><p>{filter === 'ALL' ? 'Thêm những nguyên liệu đầu tiên để Smart Recipe giúp bạn theo dõi độ tươi và lên món.' : 'Tuyệt vời! Không có mục nào trong trạng thái này.'}</p>{filter === 'ALL' ? <button type="button" onClick={() => setAddModal({ open: true, item: null })}><Plus size={18} /> Thêm nguyên liệu đầu tiên</button> : <button type="button" onClick={() => setFilter('ALL')}><SearchX size={18} /> Xem tất cả</button>}</div>
       )}
 
-      <AddPantryItemModal isOpen={addModal.open} item={addModal.item} isSaving={saveMutation.isPending} onClose={() => setAddModal({ open: false, item: null })} onSubmit={(data) => saveMutation.mutate({ id: addModal.item?.id, data })} />
+      <AddPantryItemModal isOpen={addModal.open} item={addModal.item} isSaving={saveMutation.isPending} onClose={() => setAddModal({ open: false, item: null })} onSubmit={(data) => saveMutation.mutateAsync({ id: addModal.item?.id, data })} />
       <PantryDetailModal isOpen={detailModal.open} item={detailModal.item} isSaving={saveMutation.isPending} isDeleting={isDeleting} onClose={() => setDetailModal({ open: false, item: null })} onSave={handleDetailSave} onDelete={handleDetailDelete} />
 
       <ConfirmModal

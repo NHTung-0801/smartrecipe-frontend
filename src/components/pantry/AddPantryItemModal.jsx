@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CalendarDays, PackagePlus, Save, X } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import IngredientAutocomplete from '../ui/IngredientAutocomplete';
@@ -8,11 +8,13 @@ import s from '../../styles/pages/PantryPage.module.css';
 
 const emptyForm = { ingredient: null, quantityAvailable: '', lowStockThreshold: '0', expiryDate: '', unit: '', aisleId: '' };
 
-export default function AddPantryItemModal({ isOpen, item, onClose, onSubmit, aisles }) {
+export default function AddPantryItemModal({ isOpen, item, isSaving = false, onClose, onSubmit, aisles }) {
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const submittingRef = useRef(false);
+  const busy = loading || Boolean(isSaving);
 
   const aislesQuery = useQuery({
     queryKey: ['aisles'],
@@ -33,6 +35,7 @@ export default function AddPantryItemModal({ isOpen, item, onClose, onSubmit, ai
       aisleId: item.ingredient?.aisle?.id ?? '',
     } : emptyForm);
     setError('');
+    submittingRef.current = false;
   }, [isOpen, item]);
 
   useEffect(() => {
@@ -47,11 +50,13 @@ export default function AddPantryItemModal({ isOpen, item, onClose, onSubmit, ai
   const update = (field) => (event) => setForm((current) => ({ ...current, [field]: event.target.value }));
   const submit = async (event) => {
     event.preventDefault();
+    if (submittingRef.current || busy) return;
     const ingredientName = form.ingredient?.name || searchTerm;
     if (!form.ingredient?.id && !ingredientName?.trim()) return setError('Vui lòng chọn hoặc nhập tên nguyên liệu.');
     if (!form.quantityAvailable || Number(form.quantityAvailable) <= 0) return setError('Số lượng phải lớn hơn 0.');
     setError('');
-    
+    submittingRef.current = true;
+
     try {
       setLoading(true);
       let finalIngredientId = form.ingredient?.id;
@@ -83,6 +88,7 @@ export default function AddPantryItemModal({ isOpen, item, onClose, onSubmit, ai
       const msg = err.response?.data?.message || err.message || 'Đã xảy ra lỗi, vui lòng thử lại';
       setError(msg);
     } finally {
+      submittingRef.current = false;
       setLoading(false);
     }
   };
@@ -156,8 +162,8 @@ export default function AddPantryItemModal({ isOpen, item, onClose, onSubmit, ai
           {error && <p className={s.formError}>{error}</p>}
           <footer className={s.modalFooter}>
             <button type="button" className={s.cancelButton} onClick={onClose}>Hủy</button>
-            <button type="submit" className={s.saveButton} disabled={loading}>
-              <Save size={18} /> {loading ? 'Đang lưu...' : item ? 'Lưu thay đổi' : 'Thêm vào tủ'}
+            <button type="submit" className={s.saveButton} disabled={busy}>
+              <Save size={18} /> {busy ? 'Đang lưu...' : item ? 'Lưu thay đổi' : 'Thêm vào tủ'}
             </button>
           </footer>
         </form>
