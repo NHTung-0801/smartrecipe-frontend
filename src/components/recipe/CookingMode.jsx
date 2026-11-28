@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Clock, PackageOpen, ChevronLeft, ChevronRight, Soup } from 'lucide-react';
+import { ArrowLeft, Clock, PackageOpen, ChevronLeft, ChevronRight, Soup, Play, Pause, RotateCcw, X } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import s from '../../styles/components/CookingMode.module.css';
 
@@ -9,13 +9,22 @@ import { toast } from 'react-toastify';
 import api from '../../services/api';
 import CookSuccessToast from './CookSuccessToast';
 
-const DEFAULT_IMAGE = 'https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&q=80&w=1200';
+const TIMER_PRESETS_MIN = [1, 3, 5, 10, 15];
+
+function formatCountdown(totalSeconds) {
+  const mins = Math.floor(totalSeconds / 60);
+  const secs = totalSeconds % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
 
 const CookingMode = ({ recipe, onClose, onSuccess, isPractice = false, selectedServings }) => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [completing, setCompleting] = useState(false);
+  const [showTimer, setShowTimer] = useState(false);
+  const [remainingSeconds, setRemainingSeconds] = useState(0);
+  const [isTimerRunning, setIsTimerRunning] = useState(false);
 
   // Lock body scroll when active
   useEffect(() => {
@@ -24,6 +33,27 @@ const CookingMode = ({ recipe, onClose, onSuccess, isPractice = false, selectedS
       document.body.style.overflow = 'unset';
     };
   }, []);
+
+  // Countdown timer effect
+  useEffect(() => {
+    if (!isTimerRunning || remainingSeconds <= 0) return undefined;
+    const intervalId = setInterval(() => {
+      setRemainingSeconds((prev) => {
+        if (prev <= 1) {
+          setIsTimerRunning(false);
+          toast.info('⏰ Hết giờ hẹn nấu ăn rồi!', { autoClose: 6000 });
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(intervalId);
+  }, [isTimerRunning, remainingSeconds]);
+
+  const startPresetTimer = (minutes) => {
+    setRemainingSeconds(minutes * 60);
+    setIsTimerRunning(true);
+  };
 
   if (!recipe || !recipe.steps || recipe.steps.length === 0) {
     return createPortal(
@@ -130,9 +160,83 @@ const CookingMode = ({ recipe, onClose, onSuccess, isPractice = false, selectedS
           </p>
         </div>
         
-        <button className={s.timerButton} onClick={() => alert('Chức năng hẹn giờ chưa được thiết lập.')}>
-          <Clock size={20} />
-        </button>
+        <div className="relative">
+          <button
+            type="button"
+            className={`${s.timerButton} ${remainingSeconds > 0 ? 'w-auto px-3.5 gap-1.5 bg-[#a13923] text-white border-[#a13923]' : ''}`}
+            onClick={() => setShowTimer((prev) => !prev)}
+            aria-label="Hẹn giờ nấu ăn"
+            title="Hẹn giờ nấu ăn"
+          >
+            <Clock size={18} />
+            {remainingSeconds > 0 && (
+              <span className="text-xs font-bold tabular-nums">{formatCountdown(remainingSeconds)}</span>
+            )}
+          </button>
+
+          {showTimer && (
+            <div className="absolute right-0 mt-2 w-64 rounded-2xl bg-white text-[#3d271d] shadow-2xl border border-[#f0e3d9] p-4 z-50">
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-sm font-bold flex items-center gap-1.5">
+                  <Clock size={15} className="text-[#a13923]" /> Hẹn giờ nấu ăn
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowTimer(false)}
+                  className="text-gray-400 hover:text-gray-700 p-0.5 rounded-full"
+                  aria-label="Đóng hẹn giờ"
+                >
+                  <X size={15} />
+                </button>
+              </div>
+
+              <div className="text-center font-heading text-3xl font-extrabold text-[#a13923] tabular-nums py-2 bg-[#fff8f4] rounded-xl border border-[#f0e3d9] mb-3">
+                {formatCountdown(remainingSeconds)}
+              </div>
+
+              <div className="flex flex-wrap gap-1.5 justify-center mb-3">
+                {TIMER_PRESETS_MIN.map((min) => (
+                  <button
+                    key={min}
+                    type="button"
+                    onClick={() => startPresetTimer(min)}
+                    className="px-2.5 py-1 text-xs font-semibold rounded-full bg-[#fdf3ee] text-[#a13923] hover:bg-[#a13923] hover:text-white transition-colors"
+                  >
+                    {min} phút
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (remainingSeconds === 0) {
+                      startPresetTimer(5);
+                    } else {
+                      setIsTimerRunning((prev) => !prev);
+                    }
+                  }}
+                  className="flex-1 py-2 px-3 rounded-xl bg-[#a13923] hover:bg-[#8b311e] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  {isTimerRunning ? <><Pause size={13} /> Tạm dừng</> : <><Play size={13} /> Bắt đầu</>}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsTimerRunning(false);
+                    setRemainingSeconds(0);
+                  }}
+                  className="p-2 rounded-xl border border-[#e4d5cc] text-[#796255] hover:bg-[#f7ede7] transition-colors"
+                  title="Đặt lại"
+                  aria-label="Đặt lại hẹn giờ"
+                >
+                  <RotateCcw size={14} />
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
 
         {/* Progress Bar */}
         <div className={s.progressBarContainer}>

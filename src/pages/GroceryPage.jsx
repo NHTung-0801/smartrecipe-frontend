@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
+import { toast } from 'react-toastify';
 import { Loader2, Edit2, Save, Share2, ShoppingCart, Plus, Trash2, CheckCircle2, ChevronRight, Wand2, ArrowUpDown, Filter, Clock, Calendar, Package } from 'lucide-react';
 import { groceryService } from '../services/groceryService';
 import ConfirmModal from '../components/ui/ConfirmModal';
@@ -291,8 +292,8 @@ const GroceryPage = () => {
       `${i.isBought ? '✅' : '⬜'} ${i.ingredient?.name || ''} - ${i.finalToBuy || i.totalNeeded} ${i.unit || ''}`
     ).join('\n');
     navigator.clipboard.writeText(text)
-      .then(() => alert('Đã sao chép danh sách vào clipboard!'))
-      .catch(() => alert('Không thể sao chép'));
+      .then(() => toast.success('Đã sao chép danh sách vào clipboard!'))
+      .catch(() => toast.error('Không thể sao chép danh sách'));
   };
 
   const handleModalSubmit = async (data) => {

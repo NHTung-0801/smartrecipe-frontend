@@ -10,6 +10,7 @@ const getPageTitle = (pathname) => {
   if (pathname === '/') return 'Khám phá';
   if (pathname === '/features') return 'Đặc quyền thành viên';
   if (pathname.startsWith('/recipes/new')) return 'Tạo công thức mới';
+  if (pathname.match(/^\/recipes\/\d+\/edit/)) return 'Chỉnh sửa công thức';
   if (pathname.match(/^\/recipes\/\d+/)) return 'Chi tiết công thức';
   if (pathname.startsWith('/recipes')) return 'Công thức của tôi';
   if (pathname.startsWith('/pantry') || pathname.startsWith('/inventory')) return 'Tủ nguyên liệu';

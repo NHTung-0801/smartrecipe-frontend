@@ -83,12 +83,12 @@ const Sidebar = ({ isOpen, toggleSidebar }) => {
         })}
       </nav>
 
-      {/* Bottom Action Area: Khách thấy card đăng ký, Thành viên thấy nút Lên thực đơn */}
+      {/* Bottom Action Area: Khách thấy card đăng ký, Thành viên thấy nút Tạo công thức */}
       {isAuthenticated ? (
         <div className={s.actionArea}>
           <Link to="/recipes/new" className={s.btnAdd} onClick={() => toggleSidebar(false)}>
             <Plus size={18} />
-            Lên thực đơn
+            Tạo công thức
           </Link>
         </div>
       ) : (

@@ -6,6 +6,7 @@ import 'react-toastify/dist/ReactToastify.css';
 import './styles/toast.css';
 
 import AppLayout from './components/layout/AppLayout';
+import ScrollToTop from './components/layout/ScrollToTop';
 import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
@@ -115,6 +116,7 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <Router>
+        <ScrollToTop />
         <AppShell>
         <Routes>
           {/* Public routes - không có Navbar */}
