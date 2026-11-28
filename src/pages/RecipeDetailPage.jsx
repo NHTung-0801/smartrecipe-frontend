@@ -5,6 +5,7 @@ import { groceryService } from '../services/groceryService';
 import { pantryService } from '../services/pantryService';
 import { userService } from '../services/userService';
 import { buildPantryAvailability } from '../utils/pantryAvailability';
+import { selectSimilarRecipes } from '../utils/similarRecipes';
 import { toast } from 'react-toastify';
 import useAuthStore from '../store/useAuthStore';
 import useAuthPromptStore from '../store/useAuthPromptStore';
@@ -129,20 +130,14 @@ export default function RecipeDetailPage() {
       try {
         const [r, similarRes, pantryRes] = await Promise.all([
           recipeService.getById(id),
-          recipeService.getPublicRecipes(0, 4),
+          recipeService.getPublicRecipes(0, 100),
           currentUser ? pantryService.getPantry() : Promise.resolve(null)
         ]);
         
         setRecipe(r);
         setServings(r.baseServings || 4);
         setLikeCount(r.likeCount || 0);
-        let filteredSimilar = (similarRes.content || [])
-          .filter(item => Number(item.id) !== Number(id));
-        // Nếu trong DB chưa có món công khai nào khác, fallback giữ lại danh sách công khai để người dùng luôn thấy giao diện món tương tự
-        if (filteredSimilar.length === 0 && (similarRes.content || []).length > 0) {
-          filteredSimilar = (similarRes.content || []).slice(0, 3);
-        }
-        setSimilarRecipes(filteredSimilar);
+        setSimilarRecipes(selectSimilarRecipes(r, similarRes?.content || [], 3));
 
         // Xử lý thông tin tủ nguyên liệu (chỉ tính các lô còn hạn sử dụng)
         const { availableMap: pMap, unitMap: pUnitMap, expiredMap: pExpiredMap } =
@@ -467,16 +462,43 @@ export default function RecipeDetailPage() {
               </button>
               
               {currentUser && recipe.author && currentUser.id === recipe.author.id ? (
-                <div 
-                  className={`px-5 h-10 rounded-full font-semibold text-sm flex items-center gap-2 transition-colors cursor-default
-                    ${recipe.status === 'PUBLIC' 
-                      ? 'bg-[#a13923] text-white shadow-lg shadow-[#a13923]/30' 
-                      : 'bg-gray-700/90 text-white shadow-lg shadow-gray-900/20'
-                    }`}
-                >
-                  {recipe.status === 'PUBLIC' ? <Globe size={16} /> : <Lock size={16} />} 
-                  {recipe.status === 'PUBLIC' ? 'Công khai' : 'Riêng tư'}
-                </div>
+                (() => {
+                  const statusMap = {
+                    PUBLIC: {
+                      label: 'Công khai',
+                      icon: <Globe size={16} />,
+                      cls: 'bg-[#a13923] text-white shadow-lg shadow-[#a13923]/30',
+                    },
+                    PENDING_REVIEW: {
+                      label: 'Chờ duyệt',
+                      icon: <Clock size={16} />,
+                      cls: 'bg-amber-600/90 text-white shadow-lg shadow-amber-900/20',
+                    },
+                    REJECTED: {
+                      label: 'Từ chối',
+                      icon: <Lock size={16} />,
+                      cls: 'bg-red-700/90 text-white shadow-lg shadow-red-900/20',
+                    },
+                    DRAFT: {
+                      label: 'Bản nháp',
+                      icon: <Lock size={16} />,
+                      cls: 'bg-slate-600/90 text-white shadow-lg shadow-slate-900/20',
+                    },
+                  };
+                  const badge = statusMap[recipe.status] || {
+                    label: 'Riêng tư',
+                    icon: <Lock size={16} />,
+                    cls: 'bg-gray-700/90 text-white shadow-lg shadow-gray-900/20',
+                  };
+                  return (
+                    <div
+                      className={`px-5 h-10 rounded-full font-semibold text-sm flex items-center gap-2 transition-colors cursor-default ${badge.cls}`}
+                    >
+                      {badge.icon}
+                      {badge.label}
+                    </div>
+                  );
+                })()
               ) : (
                 <button onClick={handleCloneClick} disabled={cloning} className="px-5 h-10 rounded-full bg-[#a13923] text-white hover:bg-[#8b311e] font-semibold text-sm flex items-center gap-2 transition-colors">
                   <Copy size={16} /> {cloning ? 'Đang sao chép...' : 'Sao chép'}

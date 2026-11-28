@@ -324,22 +324,73 @@ export default function RecipeFormPage() {
       };
 
       let recipeId = isEdit ? parseInt(id) : null;
+      let actualStatus = finalStatus;
+
+      const validSteps = steps
+        .filter((s) => s.instruction.trim())
+        .map((s, i) => ({
+          ...s,
+          resolvedStepNumber: s.stepNumber || i + 1,
+        }));
+
+      payload.steps = validSteps.map((s) => ({
+        stepNumber: s.resolvedStepNumber,
+        title: s.title?.trim() || null,
+        instruction: s.instruction.trim(),
+      }));
 
       if (isEdit) {
         const updated = await recipeService.update(recipeId, payload);
-        const actualStatus = updated?.status || finalStatus;
+        actualStatus = updated?.status || finalStatus;
+      } else {
+        const created = await recipeService.create(payload);
+        recipeId = created?.id ?? recipeId;
+        actualStatus = created?.status || finalStatus;
+      }
+
+      // Upload ảnh bìa và ảnh từng bước song song để giảm thời gian chờ
+      const uploadTasks = [];
+      if (recipeId && imageFile) {
+        uploadTasks.push({
+          label: 'ảnh bìa',
+          promise: recipeService.uploadImage(recipeId, imageFile),
+        });
+      }
+      if (recipeId) {
+        validSteps
+          .filter((s) => s.imageFile)
+          .forEach((step) => {
+            uploadTasks.push({
+              label: `ảnh bước ${step.resolvedStepNumber}`,
+              promise: recipeService.uploadStepImage(recipeId, step.resolvedStepNumber, step.imageFile),
+            });
+          });
+      }
+
+      if (uploadTasks.length > 0) {
+        setUploadingImage(true);
+        try {
+          const results = await Promise.allSettled(uploadTasks.map((t) => t.promise));
+          results.forEach((res, idx) => {
+            if (res.status === 'rejected') {
+              toast.warning(`Tải ${uploadTasks[idx].label} thất bại.`);
+            }
+          });
+        } finally {
+          setUploadingImage(false);
+        }
+      }
+
+      const isPending = actualStatus === 'PENDING_REVIEW';
+      if (isEdit) {
         toast.success(
           actualStatus === 'DRAFT'
             ? 'Đã lưu bản nháp'
-            : actualStatus === 'PENDING_REVIEW'
+            : isPending
               ? '📤 Đã cập nhật! Bài đăng đã được gửi chờ Admin xem xét và phê duyệt.'
               : 'Đã cập nhật công thức'
         );
       } else {
-        const created = await recipeService.create(payload);
-        recipeId = created.id;
-        const actualStatus = created?.status || finalStatus;
-        const isPending = actualStatus === 'PENDING_REVIEW';
         toast.success(
           actualStatus === 'DRAFT'
             ? 'Đã lưu bản nháp'
@@ -349,31 +400,7 @@ export default function RecipeFormPage() {
         );
       }
 
-      // Upload recipe cover image
-      if (recipeId && imageFile) {
-        setUploadingImage(true);
-        try {
-          await recipeService.uploadImage(recipeId, imageFile);
-        } catch (uploadErr) {
-          toast.warning('Lưu thành công nhưng tải ảnh bìa thất bại.');
-        } finally {
-          setUploadingImage(false);
-        }
-      }
-
-      // Upload step images
-      if (recipeId) {
-        const stepsWithImages = steps.filter(s => s.imageFile && s.instruction.trim());
-        for (const step of stepsWithImages) {
-          try {
-            await recipeService.uploadStepImage(recipeId, step.stepNumber, step.imageFile);
-          } catch (err) {
-            toast.warning(`Tải ảnh bước ${step.stepNumber} thất bại.`);
-          }
-        }
-      }
-
-      navigate('/recipes');
+      navigate(recipeId ? `/recipes/${recipeId}` : '/recipes');
     } catch (err) {
       const msg = err.response?.data?.message || 'Có lỗi xảy ra, vui lòng thử lại';
       toast.error(msg);
@@ -954,8 +981,9 @@ export default function RecipeFormPage() {
       <div className={s.footerActions}>
         <div>
           {currentStep > 1 && (
-            <button type="button" onClick={handlePrev} className="px-6 py-3 font-semibold text-gray-500 hover:text-gray-800 transition-colors">
-              Quay lại
+            <button type="button" onClick={handlePrev} className={`${s.btnPrev} group`}>
+              <ArrowLeft size={18} className="transition-transform duration-200 group-hover:-translate-x-0.5" />
+              <span>Quay lại</span>
             </button>
           )}
         </div>
@@ -971,7 +999,9 @@ export default function RecipeFormPage() {
             disabled={loading}
             className={s.btnNext}
           >
-            {loading ? 'Đang lưu...' : (isEdit ? 'Cập nhật' : 'Đăng công thức')}
+            {loading
+              ? (uploadingImage ? 'Đang tải ảnh lên...' : 'Đang lưu...')
+              : (isEdit ? 'Cập nhật' : 'Đăng công thức')}
           </button>
         )}
       </div>

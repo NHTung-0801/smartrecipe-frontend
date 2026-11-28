@@ -705,6 +705,35 @@
   border-top: 1px solid rgba(161, 57, 35, 0.1);
 }
 
+.btnPrev {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 26px;
+  border-radius: 9999px;
+  background-color: #ffffff;
+  color: var(--sr-on-surface-variant);
+  border: 1.5px solid var(--sr-outline-variant);
+  font-family: var(--sr-font-heading);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(61, 39, 29, 0.05);
+  transition: all 0.2s ease;
+}
+
+.btnPrev:hover {
+  background-color: var(--sr-surface-container-high);
+  border-color: var(--sr-outline);
+  color: var(--sr-primary);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(161, 57, 35, 0.08);
+}
+
+.btnPrev:active {
+  transform: translateY(0);
+}
+
 .btnNext {
   padding: 14px 32px;
   background-color: var(--sr-primary);

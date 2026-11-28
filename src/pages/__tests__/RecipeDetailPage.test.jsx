@@ -151,4 +151,61 @@ describe('RecipeDetailPage - Chọn khẩu phần & xử lý đơn vị bỏ qua
       expect(toast.warning).toHaveBeenCalledWith(expect.stringContaining('Hành lá (2 nhánh)'));
     });
   });
+
+  it('hiển thị đúng trạng thái Chờ duyệt cho tác giả khi công thức có status PENDING_REVIEW', async () => {
+    recipeService.getById.mockResolvedValue({
+      id: 20,
+      title: 'Phở bò chờ duyệt',
+      baseServings: 2,
+      prepTime: 10,
+      cookTime: 15,
+      difficulty: 'EASY',
+      status: 'PENDING_REVIEW',
+      author: { id: 7, username: 'chef', displayName: 'Đầu bếp Test' },
+      ingredients: [],
+      steps: [],
+      tags: [],
+    });
+
+    renderPage();
+
+    expect(await screen.findByText('Phở bò chờ duyệt')).toBeInTheDocument();
+    expect(screen.getByText('Chờ duyệt')).toBeInTheDocument();
+    expect(screen.queryByText('Riêng tư')).not.toBeInTheDocument();
+  });
+
+  it('ưu tiên gợi ý Món ngon tương tự có cùng thẻ tag (ví dụ Ăn sáng) và giới hạn tối đa 3 món', async () => {
+    recipeService.getById.mockResolvedValue({
+      id: 20,
+      title: 'Phở bò truyền thống',
+      baseServings: 4,
+      prepTime: 15,
+      cookTime: 30,
+      difficulty: 'MEDIUM',
+      status: 'PUBLIC',
+      author: { id: 1, username: 'chef', displayName: 'Minh Khoa' },
+      ingredients: [],
+      steps: [],
+      tags: [{ id: 10, name: 'Ăn sáng' }],
+    });
+
+    recipeService.getPublicRecipes.mockResolvedValue({
+      content: [
+        { id: 60017, title: 'Sinh tố xoài cốt dừa', likeCount: 5, tags: [{ id: 2, name: 'Tráng miệng' }], author: { displayName: 'Trang' } },
+        { id: 60016, title: 'Sữa chua Hy Lạp dâu tây', likeCount: 3, tags: [{ id: 2, name: 'Tráng miệng' }, { id: 10, name: 'Ăn sáng' }], author: { displayName: 'Trang' } },
+        { id: 60015, title: 'Bánh flan trứng gà', likeCount: 4, tags: [{ id: 2, name: 'Tráng miệng' }], author: { displayName: 'Trang' } },
+        { id: 60002, title: 'Trứng chần bơ nghiền bánh mì', likeCount: 3, tags: [{ id: 10, name: 'Ăn sáng' }], author: { displayName: 'Hải Đăng' } },
+        { id: 104, title: 'Yến mạch ngâm qua đêm', likeCount: 6, tags: [{ id: 10, name: 'Ăn sáng' }], author: { displayName: 'Hải Đăng' } },
+      ],
+    });
+
+    renderPage();
+
+    expect(await screen.findByText('Phở bò truyền thống')).toBeInTheDocument();
+    expect(screen.getByText('Yến mạch ngâm qua đêm')).toBeInTheDocument();
+    expect(screen.getByText('Trứng chần bơ nghiền bánh mì')).toBeInTheDocument();
+    expect(screen.getByText('Sữa chua Hy Lạp dâu tây')).toBeInTheDocument();
+    expect(screen.queryByText('Sinh tố xoài cốt dừa')).not.toBeInTheDocument();
+    expect(screen.queryByText('Bánh flan trứng gà')).not.toBeInTheDocument();
+  });
 });
